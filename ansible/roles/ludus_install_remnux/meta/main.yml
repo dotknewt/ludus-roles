@@ -5,7 +5,7 @@ galaxy_info:
   role_name: ludus_install_remnux
   author: dotknewt
   description: An Ansible Role that installs REMnux on Ubuntu 24.04 systems
-  license: GPLv3
+  license: AGPL-3.0-or-later
   min_ansible_version: "2.10"
   platforms:
     - name: Ubuntu

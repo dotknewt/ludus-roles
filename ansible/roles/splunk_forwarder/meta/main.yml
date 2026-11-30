@@ -3,7 +3,7 @@ galaxy_info:
   author: dotknewt
   role_name: splunk_forwarder
   description: Install and configure Splunk Universal Forwarder on Linux and Windows.
-  license: GPL-3.0-only
+  license: AGPL-3.0-or-later
   min_ansible_version: "2.16"
   platforms:
     - name: Debian

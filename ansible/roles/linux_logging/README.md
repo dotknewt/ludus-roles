@@ -168,7 +168,7 @@ those pins requires a reviewed artifact update, not an arbitrary URL override.
 
 ## License and attribution
 
-Role-authored content is GPL-3.0-or-later. Laurel is GPL-3.0-or-later. The
+Role-authored content is AGPL-3.0-or-later. Laurel is GPL-3.0-or-later. The
 ConstructingDefense audit policy/config are fetched at a pinned revision but
 not redistributed; their inspected repository contents did not establish a
 redistribution license. Upstream attribution: Antonlovesdnb/ConstructingDefense,

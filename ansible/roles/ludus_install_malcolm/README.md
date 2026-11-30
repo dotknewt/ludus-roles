@@ -202,4 +202,4 @@ are intentionally separate in [`tests/VM_ACCEPTANCE.md`](tests/VM_ACCEPTANCE.md)
 
 ## License
 
-GPLv3
+AGPL-3.0-or-later

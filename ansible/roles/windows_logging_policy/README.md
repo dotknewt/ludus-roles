@@ -246,7 +246,7 @@ The only accepted transitions are:
 | present | R/V/Egood | GPT-only update to R |
 | present | R/R/Egood | strict readback, commit intended ownership, clear pending |
 
-The captured recovery is 9→10. Resumes use recorded R, not a new increment of
+The captured recovery is 9->10. Resumes use recorded R, not a new increment of
 the observed version. CSV is never rewritten by recovery. Every other state,
 including manually canonicalized extensions without a journal, fails closed.
 Exceptions/timeouts retain durable intent; no automatic rollback or cleanup.

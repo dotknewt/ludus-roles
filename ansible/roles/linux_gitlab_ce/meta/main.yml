@@ -2,7 +2,7 @@ galaxy_info:
   role_name: linux_gitlab_ce
   author: dotknewt
   description: An Ansible Role that installs a Gitlab CE instance and optionnaly create groups and users.
-  license: GPLv3
+  license: AGPL-3.0-or-later
   min_ansible_version: "2.10"
   platforms:
     - name: Debian

@@ -37,4 +37,4 @@ installed or otherwise discoverable through Ansible's configured role paths.
 
 ## License
 
-GPLv3
+AGPL-3.0-or-later

@@ -36,7 +36,7 @@ None.
 
 ## License
 
-GPLv3
+AGPL-3.0-or-later
 
 ## Troubleshooting: Docker socket access after group changes
 

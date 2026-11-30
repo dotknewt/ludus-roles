@@ -47,7 +47,7 @@ ludus:
 
 ## License
 
-GPLv3
+AGPL-3.0-or-later
 
 ## Author Information
 
