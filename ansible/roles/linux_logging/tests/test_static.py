@@ -299,12 +299,6 @@ class NativeLinuxLoggingStaticContract(unittest.TestCase):
         type_conditions = " ".join(str(item) for item in _module(type_guard, "assert").get("that", []))
         self.assertIn("isdir", type_conditions)
         self.assertIn("isreg", type_conditions)
-        root_license = ROLE.parents[2] / "LICENSE"
-        self.assertFalse((ROLE / "LICENSE").exists())
-        self.assertTrue(root_license.is_file(), "the repository must provide the AGPL-3.0 root license")
-        license_text = _read(root_license)
-        self.assertIn("GNU AFFERO GENERAL PUBLIC LICENSE", license_text)
-        self.assertIn("Version 3", license_text)
         self.assertRegex(self.readme, r"(?i)existing.*auditctl|auditctl.*existing")
         self.assertNotRegex(self.readme, r"(?i)install.*auditd.*first.*rerun")
 

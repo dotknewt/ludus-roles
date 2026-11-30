@@ -415,7 +415,7 @@ def test_clean_partial_at_wrong_head_is_rejected_without_mutation(tmp_path: Path
 def test_rejected_malcolm_input_precedes_docker_role_mutation(tmp_path: Path) -> None:
     roles = tmp_path / "roles"
     roles.mkdir()
-    (roles / "role_malcolm_install").symlink_to(ROLE_DIR, target_is_directory=True)
+    (roles / "ludus_install_malcolm").symlink_to(ROLE_DIR, target_is_directory=True)
     fake_docker = roles / "linux_install_docker" / "tasks"
     fake_docker.mkdir(parents=True)
     sentinel = tmp_path / "docker-role-ran"
@@ -455,7 +455,7 @@ def test_rejected_malcolm_input_precedes_docker_role_mutation(tmp_path: Path) ->
                         "ludus_install_malcolm_install_dir": str(tmp_path / "Malcolm"),
                         "ludus_install_malcolm_admin_password": "",
                     },
-                    "roles": ["role_malcolm_install"],
+                    "roles": ["ludus_install_malcolm"],
                 }
             ],
             sort_keys=False,
@@ -503,6 +503,6 @@ def test_docker_role_is_reused_after_preflight_for_selected_account() -> None:
     assert meta["dependencies"] == []
     assert packages[0] == {
         "name": "Install Docker for the selected Malcolm account",
-        "ansible.builtin.include_role": {"name": "linux_install_docker"},
+        "ansible.builtin.include_role": {"name": "dotknewt.linux_install_docker"},
         "vars": {"ludus_install_docker_user": "{{ ludus_install_malcolm_user }}"},
     }

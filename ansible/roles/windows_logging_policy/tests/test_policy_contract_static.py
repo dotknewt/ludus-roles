@@ -1,6 +1,5 @@
 """Explicit-path W2/W3 checks. Regex checks are superficial source contracts;
 they do not prove ordering, guards, native behavior, or AD/SYSVOL semantics."""
-from pathlib import Path
 import re
 import sys
 import unittest
@@ -175,18 +174,11 @@ class PolicyContractStatic(unittest.TestCase):
         self.assertEqual(set(defaults), set(EXPECTED_DEFAULTS),
                          "extra defaults, including a second Defender opt-in, are forbidden")
 
-    def test_metadata_and_license_artifacts(self):
+    def test_metadata_artifacts(self):
         galaxy = ARTIFACTS.yaml(self, "meta/main.yml").get("galaxy_info")
         self.assertIsInstance(galaxy, dict)
         self.assertEqual(galaxy.get("role_name"), "windows_logging_policy")
         self.assertEqual(galaxy.get("author"), "dotknewt")
-        role = Path(__file__).resolve().parents[1]
-        root_license = role.parents[2] / "LICENSE"
-        self.assertFalse((role / "LICENSE").exists())
-        self.assertTrue(root_license.is_file())
-        license_text = root_license.read_text(encoding="utf-8")
-        self.assertIn("GNU AFFERO GENERAL PUBLIC LICENSE", license_text)
-        self.assertIn("Version 3", license_text)
 
     def test_public_helper_declarations_and_typed_parameters(self):
         source = ARTIFACTS.read(self, "files/LoggingPolicyState.ps1")

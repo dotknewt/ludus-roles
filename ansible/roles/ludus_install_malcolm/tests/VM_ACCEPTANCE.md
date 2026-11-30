@@ -19,7 +19,7 @@ Invoke `vm-acceptance.yml` with encrypted inventory values. Leave
 discovery, then repeat with the actual capture NIC explicitly selected.
 
 ```bash
-ansible-playbook --inventory acceptance.ini ansible/roles/role_malcolm_install/tests/vm-acceptance.yml --ask-vault-pass
+ansible-playbook --inventory acceptance.ini ansible/roles/ludus_install_malcolm/tests/vm-acceptance.yml --ask-vault-pass
 ```
 
 ## Each Debian Release

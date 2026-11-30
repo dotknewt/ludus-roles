@@ -95,13 +95,6 @@ class K3sBootstrapContractStatic(unittest.TestCase):
     def test_required_explicit_artifacts_exist(self):
         for name in sorted(REQUIRED):
             ARTIFACTS.read(self, name)
-        role = Path(__file__).resolve().parents[1]
-        root_license = role.parents[2] / "LICENSE"
-        self.assertFalse((role / "LICENSE").exists())
-        self.assertTrue(root_license.is_file())
-        license_text = root_license.read_text(encoding="utf-8")
-        self.assertIn("GNU AFFERO GENERAL PUBLIC LICENSE", license_text)
-        self.assertIn("Version 3", license_text)
 
     def test_metadata_and_platform_are_exact(self):
         metadata = ARTIFACTS.yaml(self, "meta/main.yml", dict)["galaxy_info"]

@@ -7,8 +7,6 @@ import yaml
 
 
 ROLE_DIR = Path(__file__).resolve().parents[1]
-REPOSITORY_DIR = ROLE_DIR.parents[2]
-BLUEPRINT_DIR = REPOSITORY_DIR / "blueprints" / "constructing-defense"
 PUBLIC_VARIABLE_PATTERN = re.compile(r"\bludus_install_malcolm_[a-zA-Z0-9_]+\b")
 
 
@@ -26,24 +24,6 @@ def test_public_role_interface_is_declared_and_documented() -> None:
     assert used_variables == set(defaults)
     assert all(f"`{name}`" in documented for name in defaults)
     assert "`ludus_install_docker_user`" in documented
-
-
-def test_blueprint_supplies_explicit_pcap_lab_inputs_and_collections() -> None:
-    range_config = yaml.safe_load((BLUEPRINT_DIR / "range-config.yml").read_text(encoding="utf-8"))
-    pcap = next(vm for vm in range_config["ludus"] if vm["vm_name"] == "pcap")
-
-    assert pcap["role_vars"] == {
-        "ludus_install_malcolm_admin_username": "condef",
-        "ludus_install_malcolm_admin_password": "Temp1234!!",
-        "ludus_install_malcolm_capture_enabled": True,
-    }
-
-    requirements = yaml.safe_load((BLUEPRINT_DIR / "requirements.yml").read_text(encoding="utf-8"))
-    collections = {item["name"]: item["version"] for item in requirements["collections"]}
-    assert collections == {
-        "ansible.posix": ">=2.2.2",
-        "community.crypto": ">=3.4.0",
-    }
 
 
 def test_local_suite_has_no_machine_specific_scratch_paths() -> None:

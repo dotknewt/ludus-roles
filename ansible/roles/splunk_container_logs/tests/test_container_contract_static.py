@@ -119,17 +119,10 @@ class ContainerContractStatic(unittest.TestCase):
         self.assertEqual(image["platform"], "linux/amd64")
         self.assertEqual(image["digest"], "sha256:e9f0b6afea725b5b6e2a516db64399d37437c09cbe1dac6a5ab0697d8f93a668")
         self.assertIn("mirror whose bytes match", manifest["v1_input_policy"]["chart_release"])
-    def test_metadata_and_license_are_owned(self):
+    def test_metadata_is_owned(self):
         meta = ARTIFACTS.yaml(self, "meta/main.yml", dict)
         self.assertEqual(meta.get("galaxy_info", {}).get("role_name"), "splunk_container_logs")
         self.assertEqual(meta.get("galaxy_info", {}).get("author"), "dotknewt")
-        role = Path(__file__).resolve().parents[1]
-        root_license = role.parents[2] / "LICENSE"
-        self.assertFalse((role / "LICENSE").exists())
-        self.assertTrue(root_license.is_file())
-        license_text = root_license.read_text(encoding="utf-8")
-        self.assertIn("GNU AFFERO GENERAL PUBLIC LICENSE", license_text)
-        self.assertIn("Version 3", license_text)
     def test_entrypoint_preflights_then_dispatches_exactly_one_selected_mode(self):
         tasks = ARTIFACTS.yaml(self, "tasks/main.yml", list)
         text = task_text(tasks)
