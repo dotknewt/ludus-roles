@@ -160,7 +160,7 @@ those pins requires a reviewed artifact update, not an arbitrary URL override.
 - hosts: linux_hosts
   become: true
   roles:
-    - role: linux_logging
+    - role: dotknewt.linux_logging
   vars:
     # Override only when the requested reader exists before this role runs.
     ludus_linux_logging_read_users: [splunkfwd]

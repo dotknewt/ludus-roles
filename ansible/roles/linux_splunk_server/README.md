@@ -135,7 +135,7 @@ ludus:
   - vm_name: "{{ range_id }}-splunk"
     # Canonical source-local ID; verify it is installed on the target before use.
     roles:
-      - linux_splunk_server
+       - dotknewt.linux_splunk_server
     role_vars:
       splunk_server_admin_password: "ReplaceThisLabPassword!"
 ```
@@ -191,21 +191,20 @@ installation, restart, checksum behavior, and live search results are
 
 ## Role identity and attribution
 
-The source-local canonical identity is `linux_splunk_server`, matching both
-the directory and `galaxy_info.role_name`. Current repository examples use this
-identity for the source-local role. Older references such as
-`dotknewt.ludus_splunk_server`, `ludus_splunk_server`, and `ludus_splunk` are
-historical aliases, not current source-local role names. Installed server
-identity compatibility remains **not verified**; confirm the identity reported
-by the target Ludus server before migrating a deployed range. See the staged
-[role identity migration guide](../../../docs/role-identity-migration.md).
+The canonical installed identity is `dotknewt.linux_splunk_server`. The source
+directory and `galaxy_info.role_name` remain `linux_splunk_server`. Older
+references such as `dotknewt.ludus_splunk_server`, `ludus_splunk_server`, and
+`ludus_splunk` are historical aliases. Installed server identity compatibility
+remains **not verified**; confirm the identity reported by the target Ludus
+server before migrating a deployed range. See the [role identity migration
+guide](https://github.com/dotknewt/awesome-ludus/blob/main/docs/role-identity-migration.md).
 
-This role was previously supplied through the stale
-`curi0usJack/ludus_splunk` Git submodule mapping. The supplied local files declare
-MIT (the README's license notice and role metadata); no separate `LICENSE` file
-was supplied. The upstream source revision is not established here, and no
-provenance audit is claimed. `galaxy_info.author: dotknewt` is maintainer
-metadata, not a claim of sole authorship.
+This role is licensed AGPL-3.0-or-later. Portions derived from curi0usJack's MIT
+role remain under MIT. The role was previously supplied
+through the stale `curi0usJack/ludus_splunk` Git submodule mapping; no separate
+`LICENSE` file was supplied. The upstream source revision is not established
+here, and no provenance audit is claimed. `galaxy_info.author: dotknewt` is
+maintainer metadata, not a claim of sole authorship.
 
 The standard MIT text is reproduced for the curi0usJack-derived portions because the upstream source declared MIT without a LICENSE file:
 

@@ -58,5 +58,5 @@ In `range-config.yml`:
   Microsoft does not document it. Command-line tools also accept
   `-accepteula`.
 - **Sysmon.** The suite contains `Sysmon.exe`; this role copies it but does not
-  install or configure Sysmon. Use `windows_sysmon` (`dotknewt.ludus_install_sysmon`)
+   install or configure Sysmon. Use `dotknewt.ludus_install_sysmon`
   for that.
