@@ -6,7 +6,7 @@ KUBERNETES_TASK_FILES = (
     "tasks/kubernetes/secret.yml", "tasks/kubernetes/helm.yml",
 )
 REQUIRED = {
-    "defaults/main.yml", "vars/artifacts.yml", "meta/main.yml", "LICENSE", "README.md",
+    "defaults/main.yml", "vars/artifacts.yml", "meta/main.yml", "README.md",
     "tasks/main.yml", "tasks/preflight.yml", "tasks/docker.yml", "tasks/kubernetes.yml", "handlers/main.yml",
     *KUBERNETES_TASK_FILES,
     "templates/docker-otel.yaml.j2", "templates/kubernetes-values.yaml.j2",
@@ -123,7 +123,13 @@ class ContainerContractStatic(unittest.TestCase):
         meta = ARTIFACTS.yaml(self, "meta/main.yml", dict)
         self.assertEqual(meta.get("galaxy_info", {}).get("role_name"), "splunk_container_logs")
         self.assertEqual(meta.get("galaxy_info", {}).get("author"), "dotknewt")
-        self.assertTrue(ARTIFACTS.read(self, "LICENSE").strip())
+        role = Path(__file__).resolve().parents[1]
+        root_license = role.parents[2] / "LICENSE"
+        self.assertFalse((role / "LICENSE").exists())
+        self.assertTrue(root_license.is_file())
+        license_text = root_license.read_text(encoding="utf-8")
+        self.assertIn("GNU AFFERO GENERAL PUBLIC LICENSE", license_text)
+        self.assertIn("Version 3", license_text)
     def test_entrypoint_preflights_then_dispatches_exactly_one_selected_mode(self):
         tasks = ARTIFACTS.yaml(self, "tasks/main.yml", list)
         text = task_text(tasks)

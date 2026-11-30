@@ -1,4 +1,3 @@
-import re
 import unittest
 
 import yaml
@@ -26,6 +25,34 @@ EXPECTED_ROLES = {
 }
 
 
+def _walk_yaml(node):
+    if isinstance(node, dict):
+        yield node
+        for value in node.values():
+            yield from _walk_yaml(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _walk_yaml(value)
+
+
+def _role_include_names(node):
+    for mapping in _walk_yaml(node):
+        for key, value in mapping.items():
+            if not isinstance(key, str) or not (
+                key == "include_role"
+                or key == "import_role"
+                or key.endswith(".include_role")
+                or key.endswith(".import_role")
+            ):
+                continue
+            if isinstance(value, dict):
+                name = value.get("name")
+            else:
+                name = value
+            if isinstance(name, str):
+                yield name
+
+
 class RoleMetadataStaticTests(unittest.TestCase):
     def test_directory_matches_role_name(self):
         for role in role_dirs():
@@ -51,23 +78,16 @@ class RoleMetadataStaticTests(unittest.TestCase):
             dependencies = meta.get("dependencies", [])
             for dependency in dependencies:
                 name = dependency if isinstance(dependency, str) else dependency["role"]
-                if name.split(".", 1)[-1] in role_names:
-                    self.assertTrue(name.startswith("dotknewt."), (role.name, name))
-            for task_file in role.glob("tasks/**/*.yml"):
-                text = task_file.read_text()
-                names = re.findall(
-                    r"(?:include_role|import_role):\s*\{?\s*name:\s*['\"]?([^,'\"\s}]+)",
-                    text,
-                )
-                names.extend(
-                    re.findall(
-                        r"(?:include_role|import_role):\s*\n\s+name:\s*['\"]?([^#\s'\"]+)",
-                        text,
-                    )
-                )
-                for name in names:
-                    if name in role_names:
-                        self.fail(f"{role.name}: unprefixed task role {name}")
+                with self.subTest(role=role.name, reference=name):
+                    if name.split(".", 1)[-1] in role_names:
+                        self.assertTrue(name.startswith("dotknewt."), name)
+            for task_file in sorted(role.glob("tasks/**/*.yml")) + sorted(role.glob("tasks/**/*.yaml")):
+                documents = list(yaml.safe_load_all(task_file.read_text()))
+                for document in documents:
+                    for name in _role_include_names(document):
+                        with self.subTest(role=role.name, file=task_file, reference=name):
+                            if name.split(".", 1)[-1] in role_names:
+                                self.assertTrue(name.startswith("dotknewt."), name)
 
     def test_expected_role_set(self):
         self.assertEqual({role.name for role in role_dirs()}, EXPECTED_ROLES)

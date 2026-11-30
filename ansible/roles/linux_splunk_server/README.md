@@ -207,24 +207,7 @@ was supplied. The upstream source revision is not established here, and no
 provenance audit is claimed. `galaxy_info.author: dotknewt` is maintainer
 metadata, not a claim of sole authorship.
 
-## Index configuration limitation
-
-There is no general server index-list input. The existing tasks still create
-their hard-coded `wineventlog` and `sysmon` indexes, except that they skip a name
-explicitly owned by the enabled HEC app. `splunk_server_hec_indexes` belongs only
-to the isolated HEC subflow; an old caller value such as
-`ludus_splunk_server_indexes` remains unsupported. Client index names are not
-automatically aligned.
-
-The HEC contract was researched for the selected Splunk Enterprise 10.6.1.1 and
-fails closed if HEC is requested with another version. HEC convergence does not
-repair the role's unrelated license lifecycle: supplying a license still invokes
-the existing license task, which swallows its failure. Runtime installation,
-precedence behavior, check-mode behavior, restart ordering, and selected-version
-compatibility are not established by static checks.
-
-
-The retained MIT notice for the curi0usJack-derived portions is:
+The standard MIT text is reproduced for the curi0usJack-derived portions because the upstream source declared MIT without a LICENSE file:
 
 Copyright (c) curi0usJack
 
@@ -245,3 +228,19 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Index configuration limitation
+
+There is no general server index-list input. The existing tasks still create
+their hard-coded `wineventlog` and `sysmon` indexes, except that they skip a name
+explicitly owned by the enabled HEC app. `splunk_server_hec_indexes` belongs only
+to the isolated HEC subflow; an old caller value such as
+`ludus_splunk_server_indexes` remains unsupported. Client index names are not
+automatically aligned.
+
+The HEC contract was researched for the selected Splunk Enterprise 10.6.1.1 and
+fails closed if HEC is requested with another version. HEC convergence does not
+repair the role's unrelated license lifecycle: supplying a license still invokes
+the existing license task, which swallows its failure. Runtime installation,
+precedence behavior, check-mode behavior, restart ordering, and selected-version
+compatibility are not established by static checks.
