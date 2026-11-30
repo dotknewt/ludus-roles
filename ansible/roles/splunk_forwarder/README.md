@@ -130,7 +130,7 @@ file. The role author metadata identifies the repository maintainer and does not
 claim sole authorship of the Windows work.
 
 
-The retained MIT notice for the curi0usJack-derived portions is:
+The standard MIT text is reproduced for the curi0usJack-derived portions because the upstream source declared MIT without a LICENSE file:
 
 Copyright (c) curi0usJack
 

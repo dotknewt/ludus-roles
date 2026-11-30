@@ -36,9 +36,19 @@ Blueprints should refer to installed roles by their namespaced identity,
 | `dotknewt.windows_logging_policy` | Native readable Windows domain logging policy state and preflight helpers | 1.0.0 | `ansible.windows` |
 | `dotknewt.windows_sysinternals` | Install the Sysinternals suite to a tools directory on Windows hosts. | 1.0.0 | `ansible.windows`, `community.windows` |
 
-Collections are listed when a role's YAML uses a non-`ansible.builtin` or
-non-`ansible.legacy` fully qualified collection prefix. The table was derived
+Collections are listed when a role's YAML uses a collection other than
+ansible.builtin and ansible.legacy. The table was derived
 by scanning role YAML module keys.
+
+## Tests
+
+Install PyYAML, then run the metadata and source checks from the repository root:
+
+```text
+python3 -m unittest discover -s tests
+```
+
+The test suite requires PyYAML.
 
 ## Versioning
 

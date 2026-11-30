@@ -6,7 +6,7 @@ import sys
 import unittest
 import yaml
 
-REQUIRED = {"defaults/main.yml", "meta/main.yml", "LICENSE", "README.md",
+REQUIRED = {"defaults/main.yml", "meta/main.yml", "README.md",
             "files/LoggingPolicyState.ps1", "tasks/main.yml", "tasks/policy.yml",
             "files/Invoke-LoggingPolicy.ps1", "files/Publish-LoggingAudit.ps1",
             "templates/audit.csv.j2"}
@@ -180,7 +180,13 @@ class PolicyContractStatic(unittest.TestCase):
         self.assertIsInstance(galaxy, dict)
         self.assertEqual(galaxy.get("role_name"), "windows_logging_policy")
         self.assertEqual(galaxy.get("author"), "dotknewt")
-        self.assertTrue(ARTIFACTS.read(self, "LICENSE").strip(), "LICENSE must not be empty")
+        role = Path(__file__).resolve().parents[1]
+        root_license = role.parents[2] / "LICENSE"
+        self.assertFalse((role / "LICENSE").exists())
+        self.assertTrue(root_license.is_file())
+        license_text = root_license.read_text(encoding="utf-8")
+        self.assertIn("GNU AFFERO GENERAL PUBLIC LICENSE", license_text)
+        self.assertIn("Version 3", license_text)
 
     def test_public_helper_declarations_and_typed_parameters(self):
         source = ARTIFACTS.read(self, "files/LoggingPolicyState.ps1")
