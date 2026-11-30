@@ -31,7 +31,7 @@ None.
   become: true
   gather_facts: true
   roles:
-    - linux_install_docker
+    - dotknewt.linux_install_docker
 ```
 
 ## License

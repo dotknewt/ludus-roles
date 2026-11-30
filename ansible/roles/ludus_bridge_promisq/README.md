@@ -23,7 +23,7 @@ the playbook's local Python interpreter, and escalates to root.
    `1001` through `1254`, or a name from `vmbr1001` through `vmbr1254`.
 
    ```bash
-   cd /path/to/awesome-ludus/ansible/roles/ludus_bridge_promisq
+   cd /path/to/ludus-roles/ansible/roles/ludus_bridge_promisq
    ./configure-bridge.sh
    BRIDGE_NUM=2 ./configure-bridge.sh
    BRIDGE_NUM=1002 ./configure-bridge.sh
@@ -42,7 +42,7 @@ run the wrapper in that server shell:
 
 ```text
 ssh user@ludus-server
-cd /path/to/awesome-ludus/ansible/roles/ludus_bridge_promisq
+cd /path/to/ludus-roles/ansible/roles/ludus_bridge_promisq
 BRIDGE_NUM=2 ./configure-bridge.sh
 ```
 
@@ -111,7 +111,7 @@ uses `set -eu` so command errors fail the hook.
 
 ```yaml
 roles:
-  - ludus_bridge_promisq
+  - dotknewt.ludus_bridge_promisq
 role_vars:
   ludus_configure_bridge_promiscuous: false
   ludus_configure_bridge_ageing_time: 3000

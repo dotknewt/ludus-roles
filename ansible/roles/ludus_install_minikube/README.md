@@ -32,7 +32,7 @@ installed or otherwise discoverable through Ansible's configured role paths.
   become: true
   gather_facts: true
   roles:
-    - ludus_install_minikube
+    - dotknewt.ludus_install_minikube
 ```
 
 ## License

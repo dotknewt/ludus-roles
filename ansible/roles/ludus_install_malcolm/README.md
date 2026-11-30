@@ -78,7 +78,7 @@ Keep the password in encrypted inventory rather than plaintext role defaults:
   hosts: pcap
   become: true
   roles:
-    - role: role_malcolm_install
+    - role: dotknewt.ludus_install_malcolm
   vars:
     ludus_install_malcolm_admin_username: condef
     ludus_install_malcolm_admin_password: "{{ vault_malcolm_admin_password }}"

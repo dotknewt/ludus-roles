@@ -17,19 +17,19 @@ From the repository root:
 ```bash
 python3 -m venv /tmp/ludus-configure-bridge-venv
 /tmp/ludus-configure-bridge-venv/bin/pip install \
-  --requirement ansible/roles/ludus_configure_bridge/tests/requirements.txt
+  --requirement ansible/roles/ludus_bridge_promisq/tests/requirements.txt
 export ANSIBLE_PLAYBOOK=/tmp/ludus-configure-bridge-venv/bin/ansible-playbook
 export ANSIBLE_ROLES_PATH="$PWD/ansible/roles"
 PYTHONDONTWRITEBYTECODE=1 \
   /tmp/ludus-configure-bridge-venv/bin/pytest -q \
-  ansible/roles/ludus_configure_bridge/tests
+  ansible/roles/ludus_bridge_promisq/tests
 /tmp/ludus-configure-bridge-venv/bin/ansible-playbook \
   --syntax-check --inventory guest, \
-  ansible/roles/ludus_configure_bridge/tests/syntax.yml
+  ansible/roles/ludus_bridge_promisq/tests/syntax.yml
 /tmp/ludus-configure-bridge-venv/bin/yamllint \
-  ansible/roles/ludus_configure_bridge
+  ansible/roles/ludus_bridge_promisq
 /tmp/ludus-configure-bridge-venv/bin/ansible-lint \
-  ansible/roles/ludus_configure_bridge
+  ansible/roles/ludus_bridge_promisq
 ```
 
 The suite covers two allocations, invalid/missing metadata, cluster rejection,
