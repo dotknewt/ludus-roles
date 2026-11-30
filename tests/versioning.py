@@ -1,6 +1,7 @@
 """Standalone checks for per-role semantic version bumps."""
 
 from pathlib import Path
+import os
 import re
 import subprocess
 
@@ -17,32 +18,54 @@ def parse_semver(s: str) -> tuple[int, int, int]:
     match = _SEMVER.fullmatch(s)
     if match is None:
         raise ValueError(f"invalid semantic version: {s!r}")
-    return tuple(int(part) for part in match.groups())
+    return (
+        int(match.group(1)),
+        int(match.group(2)),
+        int(match.group(3)),
+    )
+
+
+def _git_env() -> dict[str, str]:
+    env = os.environ.copy()
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    for variable in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        env.pop(variable, None)
+    return env
 
 
 def _role_names_at(repo: Path, revision: str, roles_dir: str) -> list[str]:
-    roles_tree = roles_dir.rstrip("/")
     result = subprocess.run(
-        ["git", "ls-tree", "-d", "--name-only", f"{revision}:{roles_tree}"],
+        ["git", "ls-tree", "-d", "--name-only", f"{revision}:{roles_dir}"],
         cwd=repo,
-        check=True,
         text=True,
         capture_output=True,
+        env=_git_env(),
     )
+    if result.returncode != 0:
+        return []
     return sorted(result.stdout.splitlines())
 
 
-def _version_at(repo: Path, revision: str, version_path: str) -> tuple[int, int, int]:
+def _version_at(
+    repo: Path, revision: str, role_name: str, version_path: str
+) -> tuple[int, int, int]:
     result = subprocess.run(
         ["git", "show", f"{revision}:{version_path}"],
         cwd=repo,
         text=True,
         capture_output=True,
+        env=_git_env(),
     )
     if result.returncode != 0:
         return (0, 0, 0)
-    document = yaml.safe_load(result.stdout) or {}
-    return parse_semver(document["version"])
+    try:
+        document = yaml.safe_load(result.stdout) or {}
+        return parse_semver(document["version"])
+    except (KeyError, TypeError, ValueError, yaml.YAMLError) as exc:
+        raise ValueError(
+            f"invalid version for role {role_name} at {revision}: {exc}"
+        ) from exc
 
 
 def changed_roles_without_bump(
@@ -53,19 +76,27 @@ def changed_roles_without_bump(
 ) -> list[str]:
     """Return existing base roles changed without a strictly greater version."""
     roles_tree = roles_dir.rstrip("/")
+    head_roles = set(_role_names_at(repo, head, roles_tree))
     changed = []
     for role_name in _role_names_at(repo, base, roles_tree):
+        if role_name not in head_roles:
+            continue
         role_path = f"{roles_tree}/{role_name}"
         diff = subprocess.run(
             ["git", "diff", "--quiet", base, head, "--", role_path],
             cwd=repo,
+            env=_git_env(),
         )
         if diff.returncode == 0:
             continue
         if diff.returncode != 1:
             raise subprocess.CalledProcessError(diff.returncode, diff.args)
-        base_version = _version_at(repo, base, f"{role_path}/meta/version.yml")
-        head_version = _version_at(repo, head, f"{role_path}/meta/version.yml")
+        base_version = _version_at(
+            repo, base, role_name, f"{role_path}/meta/version.yml"
+        )
+        head_version = _version_at(
+            repo, head, role_name, f"{role_path}/meta/version.yml"
+        )
         if head_version <= base_version:
             changed.append(role_name)
     return changed
