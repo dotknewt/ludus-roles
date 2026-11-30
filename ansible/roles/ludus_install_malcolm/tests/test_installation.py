@@ -416,7 +416,7 @@ def test_rejected_malcolm_input_precedes_docker_role_mutation(tmp_path: Path) ->
     roles = tmp_path / "roles"
     roles.mkdir()
     (roles / "ludus_install_malcolm").symlink_to(ROLE_DIR, target_is_directory=True)
-    fake_docker = roles / "linux_install_docker" / "tasks"
+    fake_docker = roles / "dotknewt.linux_install_docker" / "tasks"
     fake_docker.mkdir(parents=True)
     sentinel = tmp_path / "docker-role-ran"
     (fake_docker / "main.yml").write_text(
