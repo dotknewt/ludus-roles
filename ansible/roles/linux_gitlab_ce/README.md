@@ -79,7 +79,7 @@ ludus_gitlab:
 Set `ludus_gitlab.bootstrap.enabled: true` to create or validate a dedicated GitLab root PAT
 with only the `api` and `create_runner` scopes. The PAT expires after 365 days. The file path
 is an input and defaults to the path above; it must be delegated explicitly to a trusted runner
-host as a root-owned mode-0600 file. Transfer the secret over an approved secret channel—do not
+host as a root-owned mode-0600 file. Transfer the secret over an approved secret channel--do not
 put its value in range configuration, role variables, inventory, or command arguments. The role
 does not transfer the secret to another host. This credential is a lab-privileged bootstrap
 credential because it belongs to GitLab's root account: anyone who obtains it has the root
@@ -147,7 +147,7 @@ process arguments.
 
 ## License
 
-GPLv3
+AGPL-3.0-or-later
 
 ## Author Information
 

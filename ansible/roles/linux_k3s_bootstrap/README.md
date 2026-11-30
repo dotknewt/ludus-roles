@@ -57,10 +57,10 @@ mirror or version inputs. Public inputs only bound readiness waits:
 
 | Variable | Default | Allowed |
 | --- | ---: | --- |
-| `ludus_k3s_bootstrap_service_retries` | `60` | integer 1–120 |
-| `ludus_k3s_bootstrap_service_delay` | `5` | integer seconds 1–10 |
-| `ludus_k3s_bootstrap_api_retries` | `60` | integer 1–120 |
-| `ludus_k3s_bootstrap_api_delay` | `5` | integer seconds 1–10 |
+| `ludus_k3s_bootstrap_service_retries` | `60` | integer 1-120 |
+| `ludus_k3s_bootstrap_service_delay` | `5` | integer seconds 1-10 |
+| `ludus_k3s_bootstrap_api_retries` | `60` | integer 1-120 |
+| `ludus_k3s_bootstrap_api_delay` | `5` | integer seconds 1-10 |
 
 Only Ubuntu 24.04, amd64, and systemd are accepted. The role requires outbound
 HTTPS to the pinned GitHub, Helm, and PyPI artifacts. It installs only

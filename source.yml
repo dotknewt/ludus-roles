@@ -1,0 +1,7 @@
+manifest_version: 1
+name: dotknewt ludus-roles
+description: Ansible roles for Ludus ranges by dotknewt
+authors:
+  - dotknewt
+homepage: https://github.com/dotknewt/ludus-roles
+license: AGPL-3.0-or-later

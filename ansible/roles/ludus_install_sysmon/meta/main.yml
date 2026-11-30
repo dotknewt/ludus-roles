@@ -1,7 +1,7 @@
 ---
 galaxy_info:
   description: Install and configure Sysmon on supported Windows hosts.
-  license: GPL-3.0-only
+  license: AGPL-3.0-or-later
   role_name: ludus_install_sysmon
   author: dotknewt
   min_ansible_version: "2.16"
