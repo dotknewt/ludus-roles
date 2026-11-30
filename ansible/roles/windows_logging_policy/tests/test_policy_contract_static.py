@@ -1,5 +1,6 @@
 """Explicit-path W2/W3 checks. Regex checks are superficial source contracts;
 they do not prove ordering, guards, native behavior, or AD/SYSVOL semantics."""
+from pathlib import Path
 import re
 import sys
 import unittest
