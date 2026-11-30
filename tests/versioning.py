@@ -27,23 +27,48 @@ def parse_semver(s: str) -> tuple[int, int, int]:
 
 def _git_env() -> dict[str, str]:
     env = os.environ.copy()
-    env["GIT_CONFIG_GLOBAL"] = os.devnull
-    env["GIT_CONFIG_NOSYSTEM"] = "1"
     for variable in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
         env.pop(variable, None)
     return env
 
 
-def _role_names_at(repo: Path, revision: str, roles_dir: str) -> list[str]:
+def _verify_revision(repo: Path, revision: str) -> None:
     result = subprocess.run(
-        ["git", "ls-tree", "-d", "--name-only", f"{revision}:{roles_dir}"],
+        ["git", "rev-parse", "--verify", "--quiet", f"{revision}^{{commit}}"],
         cwd=repo,
         text=True,
         capture_output=True,
         env=_git_env(),
     )
     if result.returncode != 0:
+        raise ValueError(f"invalid revision {revision!r}")
+
+
+def _role_names_at(repo: Path, revision: str, roles_dir: str) -> list[str]:
+    tree = subprocess.run(
+        ["git", "ls-tree", "-d", "--name-only", revision, "--", roles_dir],
+        cwd=repo,
+        text=True,
+        capture_output=True,
+        env=_git_env(),
+    )
+    if tree.returncode != 0:
+        raise subprocess.CalledProcessError(
+            tree.returncode,
+            tree.args,
+            output=tree.stdout,
+            stderr=tree.stderr,
+        )
+    if roles_dir not in tree.stdout.splitlines():
         return []
+    result = subprocess.run(
+        ["git", "ls-tree", "-d", "--name-only", f"{revision}:{roles_dir}"],
+        cwd=repo,
+        check=True,
+        text=True,
+        capture_output=True,
+        env=_git_env(),
+    )
     return sorted(result.stdout.splitlines())
 
 
@@ -76,6 +101,8 @@ def changed_roles_without_bump(
 ) -> list[str]:
     """Return existing base roles changed without a strictly greater version."""
     roles_tree = roles_dir.rstrip("/")
+    _verify_revision(repo, base)
+    _verify_revision(repo, head)
     head_roles = set(_role_names_at(repo, head, roles_tree))
     changed = []
     for role_name in _role_names_at(repo, base, roles_tree):

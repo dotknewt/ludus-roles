@@ -195,6 +195,10 @@ class RoleVersionStatic(unittest.TestCase):
                 [],
             )
 
+    def test_bogus_base_revision_raises(self):
+        with self.assertRaisesRegex(ValueError, r"invalid revision.*not-a-revision"):
+            changed_roles_without_bump(ROOT, "not-a-revision")
+
     def test_branch_bumps_versions(self):
         merge_base = subprocess.run(
             ["git", "merge-base", "HEAD", "main"],
