@@ -12,8 +12,6 @@ from helpers import calls, link_state, make_fixture, run_role
 
 
 ROLE_DIR = Path(__file__).resolve().parents[1]
-REPOSITORY_DIR = ROLE_DIR.parents[2]
-BLUEPRINT_DIR = REPOSITORY_DIR / "blueprints" / "constructing-defense"
 
 
 def _fenced_block(document: str, heading: str, language: str) -> str:
@@ -34,31 +32,6 @@ def _retirement_script() -> str:
     match = re.search(r"```sh\n(.*?)```", marked, flags=re.DOTALL)
     assert match is not None
     return match.group(1)
-
-
-def test_constructing_defense_configures_bridge_before_malcolm() -> None:
-    range_config = yaml.safe_load(
-        (BLUEPRINT_DIR / "range-config.yml").read_text(encoding="utf-8")
-    )
-    pcap = next(vm for vm in range_config["ludus"] if vm["vm_name"] == "pcap")
-
-    assert pcap["roles"] == ["ludus_configure_bridge", "ludus_install_malcolm"]
-    assert "ludus_configure_bridge_promiscuous" not in pcap.get("role_vars", {})
-    assert "ludus_configure_bridge_ageing_time" not in pcap.get("role_vars", {})
-
-
-def test_constructing_defense_documents_automatic_persistent_bridge_setup() -> None:
-    readme = (BLUEPRINT_DIR / "README.md").read_text(encoding="utf-8")
-    manual_script = (
-        BLUEPRINT_DIR / "manual-scripts" / "enable-promisquous-mode.sh"
-    ).read_text(encoding="utf-8")
-
-    assert "vmbr{{ 1000 + range_second_octet }}" in readme
-    assert "interface-up hook" in readme
-    assert "retirement procedure" in readme
-    assert "ludus_configure_bridge now automates these settings" in manual_script
-    assert "brctl setageing vmbr1002 0" in manual_script
-    assert "ip link set vmbr1002 promisc on" in manual_script
 
 
 def test_readme_example_uses_ludus_sibling_role_properties() -> None:

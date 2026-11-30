@@ -27,8 +27,8 @@ checkout before invoking pytest.
 ```bash
 export MALCOLM_TEST_ROOT="${MALCOLM_TEST_ROOT:-$(mktemp -d)}"
 python3 -m venv "$MALCOLM_TEST_ROOT/venv"
-"$MALCOLM_TEST_ROOT/venv/bin/pip" install --requirement ansible/roles/role_malcolm_install/tests/requirements.txt
-"$MALCOLM_TEST_ROOT/venv/bin/ansible-galaxy" collection install --requirements-file ansible/roles/role_malcolm_install/tests/requirements.yml --collections-path "$MALCOLM_TEST_ROOT/collections"
+"$MALCOLM_TEST_ROOT/venv/bin/pip" install --requirement ansible/roles/ludus_install_malcolm/tests/requirements.txt
+"$MALCOLM_TEST_ROOT/venv/bin/ansible-galaxy" collection install --requirements-file ansible/roles/ludus_install_malcolm/tests/requirements.yml --collections-path "$MALCOLM_TEST_ROOT/collections"
 export MALCOLM_TEST_VENV="$MALCOLM_TEST_ROOT/venv"
 export ANSIBLE_PLAYBOOK="$MALCOLM_TEST_VENV/bin/ansible-playbook"
 export ANSIBLE_COLLECTIONS_PATH="$MALCOLM_TEST_ROOT/collections"
@@ -45,43 +45,32 @@ The two Git commands must print the approved commit and `v26.08.0`.
 Run the full behavioral suite once on the integrated state:
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 "$MALCOLM_TEST_VENV/bin/pytest" -q ansible/roles/role_malcolm_install/tests
+PYTHONDONTWRITEBYTECODE=1 "$MALCOLM_TEST_VENV/bin/pytest" -q ansible/roles/ludus_install_malcolm/tests
 ```
 
 Syntax-check the complete role, including its Docker dependency:
 
 ```bash
-"$ANSIBLE_PLAYBOOK" --syntax-check --inventory localhost, ansible/roles/role_malcolm_install/tests/syntax.yml
+"$ANSIBLE_PLAYBOOK" --syntax-check --inventory localhost, ansible/roles/ludus_install_malcolm/tests/syntax.yml
 ```
 
 Lint the complete production role and changed Docker dependency interface:
 
 ```bash
-"$MALCOLM_TEST_VENV/bin/ansible-lint" -x 'var-naming,yaml[line-length]' ansible/roles/role_malcolm_install ansible/roles/linux_install_docker/defaults/main.yml ansible/roles/linux_install_docker/tasks/main.yml
+"$MALCOLM_TEST_VENV/bin/ansible-lint" -x 'var-naming,yaml[line-length]' ansible/roles/ludus_install_malcolm ansible/roles/linux_install_docker/defaults/main.yml ansible/roles/linux_install_docker/tasks/main.yml
 ```
 
 `var-naming` is excluded because the approved public and internal prefix is
-`ludus_install_malcolm_*` / `_ludus_install_malcolm_*`, while ansible-lint
-derives `role_malcolm_install_*` from the retained role directory name.
+`ludus_install_malcolm_*` / `_ludus_install_malcolm_*`.
 `yaml[line-length]` is excluded only in ansible-lint because exact commits,
 schemas, argv, and validation expressions are clearer intact. Standalone
 yamllint applies the repository's explicit policy, which disables only line
 length:
 
 ```bash
-"$MALCOLM_TEST_VENV/bin/yamllint" -d '{extends: default, rules: {line-length: disable}}' ansible/roles/role_malcolm_install blueprints/constructing-defense/requirements.yml blueprints/constructing-defense/range-config.yml
+"$MALCOLM_TEST_VENV/bin/yamllint" -d '{extends: default, rules: {line-length: disable}}' ansible/roles/ludus_install_malcolm
 ```
 
-`test_documentation.py` parses and validates the blueprint's Malcolm contract,
-collection declarations, exact public variable coverage, and VM acceptance
-inventory. Validate the blueprint against the official schema without setting
-or deploying a range:
-
-```bash
-"$MALCOLM_TEST_VENV/bin/python" -c "import json, urllib.request, yaml; from jsonschema.validators import validator_for; data=yaml.safe_load(open('blueprints/constructing-defense/range-config.yml', encoding='utf-8')); schema=json.load(urllib.request.urlopen('https://docs.ludus.cloud/schemas/range-config.json', timeout=30)); validator_for(schema)(schema).validate(data); print('blueprint schema validation passed')"
-```
-
-This requires network access to retrieve the schema. Schema-aware editors use
-the same URL from `range-config.yml`; the authoritative server-side check
-remains the Ludus range-config validation during VM acceptance, not on the
-coding host.
+`test_documentation.py` validates the role's exact public variable coverage,
+local recovery guarantees, and VM acceptance checklist. Range configuration and official schema validation belong to the integrating
+repository rather than this role-local suite.
