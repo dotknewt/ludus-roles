@@ -68,6 +68,7 @@ def run_tasks(
             "connection": "local",
             "gather_facts": False,
             "vars": {
+                "ansible_python_interpreter": str(TEST_VENV / "bin" / "python"),
                 **DEFAULTS,
                 "ludus_install_malcolm_user": getpass.getuser(),
                 "ludus_install_malcolm_install_dir": str(source),

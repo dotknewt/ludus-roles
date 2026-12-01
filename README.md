@@ -26,7 +26,7 @@ Blueprints should refer to installed roles by their namespaced identity,
 | `dotknewt.linux_logging` | Install auditd and Laurel with a separately managed Linux audit policy fragment | 1.0.0 | - |
 | `dotknewt.linux_splunk_server` | Installs Splunk Enterprise on Linux for Ludus ranges | 1.0.0 | `community.general` |
 | `dotknewt.ludus_bridge_promisq` | Configure a single-node Ludus range bridge on its Proxmox host | 1.0.0 | - |
-| `dotknewt.ludus_install_malcolm` | Install and configure Malcolm on a Ludus Debian VM | 1.0.0 | `ansible.posix`, `community.crypto` |
+| `dotknewt.ludus_install_malcolm` | Install and configure Malcolm on a Ludus Debian VM | 1.0.1 | `ansible.posix`, `community.crypto` |
 | `dotknewt.ludus_install_minikube` | Install Minikube tooling on a Ludus Debian VM | 1.0.0 | - |
 | `dotknewt.ludus_install_remnux` | An Ansible Role that installs REMnux on Ubuntu 24.04 systems | 1.0.0 | - |
 | `dotknewt.ludus_install_sysmon` | Install and configure Sysmon on supported Windows hosts. | 1.1.0 | `ansible.windows`, `community.windows` |
