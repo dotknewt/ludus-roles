@@ -1,5 +1,5 @@
 # README
-An Ansible Role that installs, upgrades, and configures Sysmon on Windows Server (2016, 2019, and 2022), Windows 10 and Windows 11.
+An Ansible Role that installs, upgrades, and configures Sysmon on Windows Server (2016, 2019, 2022, and 2025), Windows 10 and Windows 11.
 
 ## Defaults
 ```yml

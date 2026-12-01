@@ -5,6 +5,7 @@
       ansible_distribution is search("Microsoft Windows Server 2016") or
       ansible_distribution is search("Microsoft Windows Server 2019") or
       ansible_distribution is search("Microsoft Windows Server 2022") or
+      ansible_distribution is search("Microsoft Windows Server 2025") or
       ansible_distribution is search("Microsoft Windows 10") or
       ansible_distribution is search("Microsoft Windows 11")
     msg: "{{ ansible_distribution }} is not a supported Operating System for this role."
