@@ -5,7 +5,7 @@ Autoruns, PsExec, and the rest) into `C:\Tools` for hands-on analysis, adds the
 directory to the machine `PATH`, and pre-accepts the Sysinternals EULA so the
 tools start without a license prompt.
 
-Supported: Windows Server 2016, 2019, 2022, Windows 10, and Windows 11.
+Supported: Windows Server 2016, 2019, 2022, 2025, Windows 10, and Windows 11.
 
 ## Requirements
 
