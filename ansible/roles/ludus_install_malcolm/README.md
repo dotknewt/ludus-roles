@@ -95,10 +95,13 @@ place. A narrowly identifiable interrupted no-checkout clone can resume only
 when its origin, HEAD, commit object, and index state match the role's expected
 state. No partial directory is recursively deleted.
 
-An existing installation is adopted only when it is a clean Git checkout at
-the exact commit. That established-source path does not require a particular
-remote URL; origin enforcement applies to fresh and narrowly recoverable partial
-clones. Tracked modifications, another commit, non-Git source, an ambiguous
+An existing installation is adopted only when it is a Git checkout at the exact
+commit with no unexpected local modifications. Malcolm's runtime cleanup may
+remove tracked `.gitignore` placeholders under `filescan-logs/`,
+`suricata-logs/`, and `zeek-logs/processed/`; those worktree-only deletions are
+accepted. That established-source path does not require a particular remote URL;
+origin enforcement applies to fresh and narrowly recoverable partial clones.
+Other tracked modifications, another commit, non-Git source, an ambiguous
 partial tree, and arbitrary-version overrides fail before source mutation. Move
 the old installation aside, preserve its data and configuration, and perform an
 explicit operator-reviewed migration; the role does not upgrade, force-reset,

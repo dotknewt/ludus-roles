@@ -51,6 +51,17 @@ def pinned_mirror(tmp_path: Path) -> Path:
     return mirror
 
 
+def existing_pinned_source(tmp_path: Path) -> Path:
+    source = tmp_path / "Malcolm"
+    subprocess.run(
+        ["git", "clone", str(pinned_mirror(tmp_path)), str(source)],
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    return source
+
+
 def run_preflight(
     tmp_path: Path,
     *,
@@ -295,6 +306,51 @@ def test_non_git_mixed_source_is_rejected_without_false_provenance(tmp_path: Pat
     assert result.returncode != 0
     assert "immutable" in (result.stdout + result.stderr).lower()
     assert not (tmp_path / "Malcolm.ludus-release.yml").exists()
+
+
+def test_existing_pinned_source_allows_runtime_pruned_gitignore_deletions(tmp_path: Path) -> None:
+    source = existing_pinned_source(tmp_path)
+    for relative_path in (
+        "filescan-logs/.gitignore",
+        "suricata-logs/.gitignore",
+        "suricata-logs/live/.gitignore",
+    ):
+        (source / relative_path).unlink()
+
+    result = run_preflight(tmp_path)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (tmp_path / "preflight-complete").read_text(encoding="utf-8") == "ok\n"
+
+
+def test_existing_pinned_source_rejects_deletion_outside_runtime_pruned_dirs(
+    tmp_path: Path,
+) -> None:
+    source = existing_pinned_source(tmp_path)
+    (source / "README.md").unlink()
+
+    result = run_preflight(tmp_path)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "D README.md" in output
+    assert "local modifications" in output
+
+
+def test_existing_pinned_source_rejects_modification_inside_runtime_pruned_dir(
+    tmp_path: Path,
+) -> None:
+    source = existing_pinned_source(tmp_path)
+    (source / "suricata-logs" / ".gitignore").write_text(
+        "runtime modification\n", encoding="utf-8"
+    )
+
+    result = run_preflight(tmp_path)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "M suricata-logs/.gitignore" in output
+    assert "local modifications" in output
 
 
 def test_installation_uses_exact_source_and_second_run_converges(tmp_path: Path) -> None:

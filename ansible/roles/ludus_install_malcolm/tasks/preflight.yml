@@ -232,13 +232,30 @@
         _ludus_install_malcolm_detected_commit: >-
           {{ _ludus_install_malcolm_git_head.stdout | default('unknown') | trim }}
 
+    # Malcolm's upstream filebeat/scripts/clean-processed-folder.py prunes
+    # tracked placeholder files from its processed log directories at runtime.
+    - name: Derive unexpected existing Git modifications
+      ansible.builtin.set_fact:
+        _ludus_install_malcolm_unexpected_git_status: >-
+          {{ (_ludus_install_malcolm_git_status.stdout_lines | default([]))
+             | reject(
+                 'match',
+                 '^ D (' ~ (_ludus_install_malcolm_runtime_pruned_log_prefixes | join('|')) ~ ')'
+               )
+             | list }}
+      vars:
+        _ludus_install_malcolm_runtime_pruned_log_prefixes:
+          - filescan-logs/
+          - suricata-logs/
+          - zeek-logs/processed/
+
     - name: Validate existing Git source
       ansible.builtin.assert:
         that:
           - _ludus_install_malcolm_git_head.rc == 0
           - _ludus_install_malcolm_detected_commit == ludus_install_malcolm_commit
           - _ludus_install_malcolm_git_status.rc == 0
-          - _ludus_install_malcolm_git_status.stdout | trim | length == 0
+          - _ludus_install_malcolm_unexpected_git_status | length == 0
         fail_msg: >-
           Existing Malcolm Git source is commit
           {{ _ludus_install_malcolm_detected_commit }} with local modifications
