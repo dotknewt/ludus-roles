@@ -29,12 +29,12 @@ Blueprints should refer to installed roles by their namespaced identity,
 | `dotknewt.ludus_install_malcolm` | Install and configure Malcolm on a Ludus Debian VM | 1.0.0 | `ansible.posix`, `community.crypto` |
 | `dotknewt.ludus_install_minikube` | Install Minikube tooling on a Ludus Debian VM | 1.0.0 | - |
 | `dotknewt.ludus_install_remnux` | An Ansible Role that installs REMnux on Ubuntu 24.04 systems | 1.0.0 | - |
-| `dotknewt.ludus_install_sysmon` | Install and configure Sysmon on supported Windows hosts. | 1.0.0 | `ansible.windows`, `community.windows` |
+| `dotknewt.ludus_install_sysmon` | Install and configure Sysmon on supported Windows hosts. | 1.1.0 | `ansible.windows`, `community.windows` |
 | `dotknewt.ludus_rearm_windows` | Rearm Windows hosts | 1.0.0 | `ansible.windows` |
 | `dotknewt.splunk_container_logs` | Collect existing container logs for Splunk Platform HEC | 1.0.0 | `kubernetes.core` |
 | `dotknewt.splunk_forwarder` | Install and configure Splunk Universal Forwarder on Linux and Windows. | 1.0.0 | `ansible.windows` |
 | `dotknewt.windows_logging_policy` | Native readable Windows domain logging policy state and preflight helpers | 1.0.0 | `ansible.windows` |
-| `dotknewt.windows_sysinternals` | Install the Sysinternals suite to a tools directory on Windows hosts. | 1.0.0 | `ansible.windows`, `community.windows` |
+| `dotknewt.windows_sysinternals` | Install the Sysinternals suite to a tools directory on Windows hosts. | 1.1.0 | `ansible.windows`, `community.windows` |
 
 Collections are listed when a role's YAML uses a collection other than
 ansible.builtin and ansible.legacy. The table was derived
