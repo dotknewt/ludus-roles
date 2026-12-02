@@ -1,0 +1,5 @@
+---
+argument_specs:
+  main:
+    short_description: Install Minikube tooling on a Ludus Debian VM.
+    options: {}

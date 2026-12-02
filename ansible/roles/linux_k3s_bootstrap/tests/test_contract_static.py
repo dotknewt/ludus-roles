@@ -83,8 +83,8 @@ class Artifacts:
         return value
 
 
-ARTIFACTS = Artifacts(sys.argv[1:])
-sys.argv[1:] = []
+ROLE_DIR = Path(__file__).resolve().parents[1]
+ARTIFACTS = Artifacts([ROLE_DIR / name for name in sorted(REQUIRED)])
 
 
 def module(task, name):
@@ -392,4 +392,6 @@ class K3sBootstrapContractStatic(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    ARTIFACTS = Artifacts(sys.argv[1:])
+    sys.argv[1:] = []
     unittest.main()

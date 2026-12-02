@@ -1,0 +1,107 @@
+---
+argument_specs:
+  main:
+    short_description: Configure Splunk Universal Forwarder on Linux and Windows.
+    options:
+      splunk_version:
+        type: str
+        required: false
+        default: "10.6.1.1"
+        description: Splunk Universal Forwarder release version.
+      splunk_build:
+        type: str
+        required: false
+        default: "b2ae2962645c"
+        description: Splunk Universal Forwarder release build.
+      splunk_accept_license:
+        type: bool
+        required: false
+        default: false
+        description: Accept the Splunk license; must be true before either platform branch runs.
+      splunk_receiver_ip:
+        type: str
+        required: false
+        default: ""
+        description: Explicit receiver address used when forwarding is configured.
+      splunk_receiver_port:
+        type: raw
+        required: false
+        default: 9997
+        description: Receiver port; Linux accepts an integer or ASCII decimal string from 1 to 65535.
+      splunk_forwarder_package_url:
+        type: str
+        required: false
+        default: >-
+          {{ 'https://download.splunk.com/products/universalforwarder/releases/' ~
+             splunk_version ~ '/linux/splunkforwarder-' ~ splunk_version ~ '-' ~
+             splunk_build ~ '-linux-amd64.deb' }}
+        description: Version/build-derived Linux Debian package URL.
+      splunk_forwarder_package_checksum:
+        type: str
+        required: false
+        default: >-
+          {{ 'sha512:2172ed26173b4f29e3ffb051800dce3b21701f8fa202466063a535dd9e7c2cac03714e5db026c4a5dd37249a23be017661a80b4969a339e1d653a16622180c31'
+             if splunk_version == '10.6.1.1'
+             and splunk_build == 'b2ae2962645c'
+             and splunk_forwarder_package_url == ('https://download.splunk.com/products/universalforwarder/releases/' ~
+               '10.6.1.1/linux/splunkforwarder-10.6.1.1-b2ae2962645c-linux-amd64.deb')
+             else '' }}
+        description: Pinned SHA-512 checksum for the exact default Linux package.
+      splunk_forwarder_admin_user:
+        type: str
+        required: false
+        default: admin
+        description: Splunk Universal Forwarder administrator username shared between Linux and Windows branches.
+      splunk_forwarder_linux_admin_password:
+        type: str
+        required: false
+        default: "SplunkLab-ChangeMe1!"
+        description: Linux first-run administrator password.
+      splunk_forwarder_monitors:
+        type: list
+        elements: dict
+        required: false
+        default:
+          - path: /var/log/laurel/audit.log
+            sourcetype: "laurel:json"
+            index: main
+        description: List of mappings with monitor paths and Splunk sourcetype/index metadata, rendered as Linux monitor stanzas; defaults to the Laurel audit log.
+      splunk_forwarder_download_token:
+        type: str
+        required: false
+        default: ""
+        description: Optional token for downloading the Windows package.
+      splunk_forwarder_install_dir:
+        type: str
+        required: false
+        default: 'C:\Program Files\SplunkUniversalForwarder'
+        description: Windows installation directory.
+      splunk_forwarder_deployment_server:
+        type: str
+        required: false
+        default: ""
+        description: Optional Windows deployment server address.
+      splunk_forwarder_windows_admin_password:
+        type: str
+        required: false
+        default: "Changeme1!"
+        description: Windows MSI administrator password.
+      splunk_forwarder_render_xml:
+        type: bool
+        required: false
+        default: true
+        description: Enable XML rendering for Windows Event Log inputs.
+      splunk_forwarder_inputs:
+        type: list
+        elements: dict
+        required: false
+        default:
+          - name: "WinEventLog://Security"
+          - name: "WinEventLog://System"
+          - name: "WinEventLog://Application"
+        description: List of Windows input mappings rendered as input stanzas, with optional per-entry XML, source, index, and sourcetype settings; defaults to Security, System, and Application.
+      splunk_forwarder_start_service:
+        type: bool
+        required: false
+        default: true
+        description: Start and restart the Windows SplunkForwarder service.

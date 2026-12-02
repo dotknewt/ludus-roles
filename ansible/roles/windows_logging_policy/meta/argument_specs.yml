@@ -1,0 +1,140 @@
+---
+argument_specs:
+  main:
+    short_description: Configure Windows domain logging policy and check its preconditions.
+    options:
+      windows_logging_policy_domain:
+        type: str
+        required: false
+        default: ""
+        description: Joined domain; when empty, resolve the domain joined by the host. An override must resolve to the joined domain.
+      windows_logging_policy_server:
+        type: str
+        required: false
+        default: ""
+        description: Writable domain controller; when empty, discover the joined domain PDC. An override must be a writable DC in that domain.
+      windows_logging_policy_owner_id:
+        type: str
+        required: false
+        default: ludus-windows-logging-policy
+        description: Stable owner identifier for managed state and policy description markers.
+      windows_logging_policy_management_host:
+        type: str
+        required: true
+        description: Inventory host designated to manage the domain; it must equal the executing inventory host.
+      windows_logging_policy_state_dir:
+        type: str
+        required: false
+        default: 'C:\ProgramData\Ludus\WindowsLoggingPolicy'
+        description: Protected local state directory; UNC and reparse paths are rejected.
+      windows_logging_policy_logging_enabled:
+        type: bool
+        required: false
+        default: false
+        description: Manage the logging policy when true.
+      windows_logging_policy_enrollment_enabled:
+        type: bool
+        required: false
+        default: false
+        description: Manage the certificate enrollment policy when true.
+      windows_logging_policy_defender_disable_policy_enabled:
+        type: bool
+        required: false
+        default: false
+        description: Explicitly opt in to the Defender-disabling lab policy.
+      windows_logging_policy_names:
+        type: dict
+        required: false
+        default:
+          logging: Ludus-Logging
+          enrollment: Ludus-CertEnroll
+          defender: Ludus-DisableDefender
+        description: Names of the logging, enrollment, and Defender policies.
+      windows_logging_policy_links:
+        type: dict
+        required: false
+        default:
+          logging: []
+          enrollment: []
+          defender: []
+        description: Direct policy links keyed by logging, enrollment, and defender.
+      windows_logging_policy_audit_subcategories:
+        type: list
+        elements: dict
+        required: false
+        default:
+          - guid: '{0cce9242-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce9240-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce9236-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce9237-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce9235-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce923e-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce923b-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce923c-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce923d-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce9215-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce921c-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce921b-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce9221-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce9244-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+          - guid: '{0cce9227-69ae-11d9-bed3-505054503030}'
+            success: true
+            failure: true
+        description: GUID-keyed advanced audit subcategories and success/failure settings.
+      windows_logging_policy_powershell:
+        type: dict
+        required: false
+        default:
+          module_logging_enabled: true
+          module_names:
+            - '*'
+          script_block_logging_enabled: true
+          script_block_invocation_logging_enabled: true
+          transcription_enabled: true
+          transcription_invocation_header: true
+          transcription_directory: 'C:\Transcripts'
+        description: PowerShell logging and transcription settings.
+      windows_logging_policy_enrollment:
+        type: dict
+        required: false
+        default:
+          renew_update_revoke: true
+          update_templates: true
+          offline_expiration_percent: 10
+          offline_expiration_store: MY
+        description: Certificate enrollment policy settings.
+      windows_logging_policy_defender:
+        type: dict
+        required: false
+        default:
+          disable_antispyware: true
+          disable_realtime_monitoring: true
+        description: Defender policy settings considered only when its opt-in is true.

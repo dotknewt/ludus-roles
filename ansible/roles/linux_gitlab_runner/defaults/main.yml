@@ -1,5 +1,4 @@
 ---
-ludus_gitlab_runner_url: ""
 ludus_gitlab_runner_auth_token: ""
 ludus_gitlab_runner_bootstrap_from_server: false
 ludus_gitlab_runner_bootstrap_host: ""

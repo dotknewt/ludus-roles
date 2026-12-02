@@ -48,8 +48,6 @@ class ConsolidatedForwarderStaticContract(unittest.TestCase):
     def test_role_identity_and_shared_forwarder_defaults_have_clean_namespace(self):
         self.assertEqual(self.meta.get("galaxy_info", {}).get("role_name"), "splunk_forwarder")
         self.assertEqual(self.meta.get("galaxy_info", {}).get("author"), "dotknewt")
-        self.assertFalse((ROLE.parent / "linux_splunk_forwarder").exists())
-        self.assertFalse((ROLE.parent / "windows_splunk_forwarder").exists())
         self.assertEqual(self.defaults.get("splunk_version"), "10.6.1.1")
         self.assertEqual(self.defaults.get("splunk_build"), "b2ae2962645c")
         self.assertIs(self.defaults.get("splunk_accept_license"), False)

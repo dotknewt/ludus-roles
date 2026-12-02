@@ -17,4 +17,4 @@
     sysmon_installer_version: '15.22'
     sysmon_eventlog_maxsize_gigabyte: 1
   roles:
-    - role: ludus_install_sysmon
+    - role: dotknewt.ludus_install_sysmon

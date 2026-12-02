@@ -11,6 +11,7 @@ import unittest
 import yaml
 
 
+ROLE_DIR = Path(__file__).resolve().parents[1]
 REQUIRED = {"defaults/main.yml", "tasks/bootstrap.yml", "README.md"}
 CI_TASKS = {
     "Construct CI file API URL",
@@ -63,8 +64,15 @@ class Artifacts:
         return value
 
 
-ARTIFACTS = Artifacts(sys.argv[1:])
-sys.argv[1:] = []
+def artifact_paths(role_dir):
+    return [
+        role_dir / "defaults/main.yml",
+        role_dir / "tasks/bootstrap.yml",
+        role_dir / "README.md",
+    ]
+
+
+ARTIFACTS = Artifacts(artifact_paths(ROLE_DIR))
 
 
 def module(task, name):
@@ -175,4 +183,6 @@ class BootstrapContractStatic(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    ARTIFACTS = Artifacts(sys.argv[1:])
+    sys.argv[1:] = []
     unittest.main()

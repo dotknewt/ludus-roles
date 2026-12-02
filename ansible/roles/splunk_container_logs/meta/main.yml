@@ -1,10 +1,10 @@
 ---
 galaxy_info:
-  author: dotknewt
   role_name: splunk_container_logs
-  description: Collect existing container logs for Splunk Platform HEC
+  author: dotknewt
+  description: Collect existing container logs for Splunk Platform HEC.
   license: AGPL-3.0-or-later
-  min_ansible_version: "2.15"
+  min_ansible_version: "2.16"
   platforms:
     - name: Debian
       versions:
@@ -14,9 +14,12 @@ galaxy_info:
         - jammy
         - noble
   galaxy_tags:
-    - docker
+    - linux
+    - splunk
+    - containers
     - logging
     - ludus
-    - splunk
-
+    - lab
 dependencies: []
+collections:
+  - kubernetes.core

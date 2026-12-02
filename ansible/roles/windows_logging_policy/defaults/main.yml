@@ -2,7 +2,6 @@
 windows_logging_policy_domain: ""
 windows_logging_policy_server: ""
 windows_logging_policy_owner_id: ludus-windows-logging-policy
-windows_logging_policy_management_host: ""
 windows_logging_policy_state_dir: 'C:\ProgramData\Ludus\WindowsLoggingPolicy'
 
 windows_logging_policy_logging_enabled: false

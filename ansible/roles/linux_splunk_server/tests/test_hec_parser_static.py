@@ -12,14 +12,22 @@ import sys
 import unittest
 
 
-PARSER_PATH = Path(sys.argv[1]) if len(sys.argv) == 2 else None
-sys.argv[1:] = []
+ROLE = Path(__file__).resolve().parents[1]
+
+
+def parser_path(arguments):
+    if not arguments:
+        return ROLE / "filter_plugins/hec_config.py"
+    if len(arguments) != 1:
+        raise AssertionError("supply exactly one explicit parser path")
+    return Path(arguments[0])
+
+
+PARSER_PATH = parser_path([])
 sys.dont_write_bytecode = True
 
 
 def load_parser():
-    if PARSER_PATH is None:
-        raise AssertionError("supply exactly one explicit parser path")
     if not PARSER_PATH.is_file():
         raise AssertionError(f"missing production parser: {PARSER_PATH}")
     spec = importlib.util.spec_from_file_location("hec_config_under_test", PARSER_PATH)
@@ -200,4 +208,6 @@ token = {SECRET}
 
 
 if __name__ == "__main__":
+    PARSER_PATH = parser_path(sys.argv[1:])
+    sys.argv[1:] = []
     unittest.main()

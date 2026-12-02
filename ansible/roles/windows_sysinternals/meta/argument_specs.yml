@@ -17,7 +17,7 @@ argument_specs:
         type: str
         required: false
         default: ""
-        description: Optional SHA256 of the downloaded zip. Empty skips checksum verification.
+        description: Optional SHA256 of the downloaded zip. Empty skips checksum verification; set it when checksum validation is desired.
       sysinternals_update:
         type: bool
         required: false

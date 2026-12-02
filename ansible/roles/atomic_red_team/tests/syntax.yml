@@ -10,4 +10,4 @@
       ansible.builtin.fail:
         msg: This play is for ansible-playbook --syntax-check only.
   roles:
-    - role: atomic_red_team
+    - role: dotknewt.atomic_red_team

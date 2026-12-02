@@ -76,8 +76,14 @@ class Artifacts:
         return value
 
 
-ARTIFACTS = Artifacts(sys.argv[1:])
-sys.argv[1:] = []
+ROLE = Path(__file__).resolve().parents[1]
+
+
+def artifacts_for(arguments):
+    return Artifacts(arguments)
+
+
+ARTIFACTS = artifacts_for([ROLE / name for name in sorted(REQUIRED)])
 
 
 def module(task, name):
@@ -309,4 +315,6 @@ class HecContractStatic(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    ARTIFACTS = artifacts_for(sys.argv[1:])
+    sys.argv[1:] = []
     unittest.main()

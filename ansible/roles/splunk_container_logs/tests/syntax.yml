@@ -1,0 +1,18 @@
+---
+- name: Parse the Splunk container logs role entrypoint
+  hosts: localhost
+  gather_facts: false
+  pre_tasks:
+    - name: Prevent accidental container log collector execution
+      ansible.builtin.fail:
+        msg: This fixture is for --syntax-check only; do not run it normally.
+  roles:
+    - role: dotknewt.splunk_container_logs
+  vars:
+    splunk_container_logs_mode: docker
+    splunk_container_logs_hec_endpoint: https://splunk.example.test:8088/services/collector/event
+    splunk_container_logs_hec_index: container_logs
+    splunk_container_logs_hec_token: syntax-only-token
+    splunk_container_logs_docker_logging_driver: json-file
+    splunk_container_logs_docker_include:
+      - /var/lib/docker/containers/example/example-json.log
