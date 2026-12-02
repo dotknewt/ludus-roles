@@ -2,7 +2,7 @@
 galaxy_info:
   role_name: linux_logging
   author: dotknewt
-  description: Install auditd and Laurel with a separately managed Linux audit policy fragment
+  description: Install auditd and Laurel with a separately managed Linux audit policy fragment.
   license: AGPL-3.0-or-later
   min_ansible_version: "2.16"
   platforms:
@@ -10,4 +10,13 @@ galaxy_info:
       versions: [trixie]
     - name: Ubuntu
       versions: [noble, resolute]
+  galaxy_tags:
+    - linux
+    - auditd
+    - laurel
+    - logging
+    - security
+    - ludus
+    - lab
 dependencies: []
+collections: []

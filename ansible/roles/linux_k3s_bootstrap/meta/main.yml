@@ -1,17 +1,20 @@
 ---
 galaxy_info:
-  author: dotknewt
   role_name: linux_k3s_bootstrap
-  description: Install a pinned native single-node K3s prerequisite
+  author: dotknewt
+  description: Install a pinned native single-node K3s prerequisite.
   license: AGPL-3.0-or-later
-  min_ansible_version: "2.15"
+  min_ansible_version: "2.16"
   platforms:
     - name: Ubuntu
       versions:
         - noble
   galaxy_tags:
-    - kubernetes
+    - linux
     - k3s
+    - kubernetes
+    - containers
     - ludus
-
+    - lab
 dependencies: []
+collections: []

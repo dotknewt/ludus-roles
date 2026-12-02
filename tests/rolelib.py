@@ -1,27 +1,17 @@
+import importlib
 from pathlib import Path
-
-import yaml
-
-
-ROOT = Path(__file__).resolve().parents[1]
+import sys
 
 
-def role_dirs() -> list[Path]:
-    return sorted(
-        path
-        for path in (ROOT / "ansible" / "roles").iterdir()
-        if path.is_dir()
-    )
+TOOLS = Path(__file__).resolve().parents[1] / "tools"
+sys.path.insert(0, str(TOOLS))
 
+_shim = sys.modules[__name__]
+del sys.modules[__name__]
+try:
+    _implementation = importlib.import_module("rolelib")
+finally:
+    sys.modules[__name__] = _shim
 
-def galaxy_info(role: Path) -> dict:
-    with (role / "meta" / "main.yml").open() as stream:
-        return yaml.safe_load(stream)["galaxy_info"]
-
-
-def role_version(role: Path) -> str:
-    with (role / "meta" / "version.yml").open() as stream:
-        return yaml.safe_load(stream)["version"]
-
-
-__all__ = ["ROOT", "role_dirs", "galaxy_info", "role_version"]
+__all__ = _implementation.__all__
+globals().update({name: getattr(_implementation, name) for name in __all__})

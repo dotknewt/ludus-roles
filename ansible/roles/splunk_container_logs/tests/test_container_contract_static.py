@@ -1,6 +1,7 @@
 from pathlib import Path
 import base64, importlib.util, sys, unittest
 import yaml
+ROLE = Path(__file__).resolve().parents[1]
 KUBERNETES_TASK_FILES = (
     "tasks/kubernetes/input.yml", "tasks/kubernetes/cluster-state.yml",
     "tasks/kubernetes/secret.yml", "tasks/kubernetes/helm.yml",
@@ -14,10 +15,7 @@ REQUIRED = {
     "filter_plugins/kubernetes_contract.py",
 }
 DEFAULTS = {
-    "splunk_container_logs_mode": "",
     "splunk_container_logs_owner_id": "ludus-container-logs",
-    "splunk_container_logs_hec_endpoint": "",
-    "splunk_container_logs_hec_index": "",
     "splunk_container_logs_hec_token": "",
     "splunk_container_logs_tls_verify": True,
     "splunk_container_logs_allow_insecure_http": False,
@@ -65,8 +63,11 @@ class Artifacts:
         except yaml.YAMLError as exc: case.fail(f"Malformed YAML in {name}: {exc}")
         case.assertIsInstance(value, expected_type, f"Malformed {name}")
         return value
-ARTIFACTS = Artifacts(sys.argv[1:])
-sys.argv[1:] = []
+def artifacts_for(arguments):
+    return Artifacts(arguments)
+
+
+ARTIFACTS = artifacts_for([ROLE / name for name in sorted(REQUIRED)])
 def module(task, name):
     return task.get(f"ansible.builtin.{name}", task.get(name))
 def is_module_task(task):
@@ -97,6 +98,16 @@ class ContainerContractStatic(unittest.TestCase):
             self.assertIn(name, defaults)
             self.assertIs(type(defaults[name]), type(expected), f"wrong type for {name}")
             self.assertEqual(defaults[name], expected, f"wrong default for {name}")
+        spec = yaml.safe_load((ROLE / "meta/argument_specs.yml").read_text())
+        options = spec["argument_specs"]["main"]["options"]
+        self.assertEqual(
+            [(name, name not in defaults, options[name]["required"] is True)
+             for name in ("splunk_container_logs_mode", "splunk_container_logs_hec_endpoint",
+                          "splunk_container_logs_hec_index")],
+            [("splunk_container_logs_mode", True, True),
+             ("splunk_container_logs_hec_endpoint", True, True),
+             ("splunk_container_logs_hec_index", True, True)],
+        )
     def test_internal_manifest_freezes_script_free_collector_identity(self):
         manifest = ARTIFACTS.yaml(self, "vars/artifacts.yml", dict)["splunk_container_logs_artifacts"]
         collector = manifest["collector"]
@@ -424,4 +435,7 @@ class ContainerContractStatic(unittest.TestCase):
                           "systemctl restart docker", "chmod", "chown", "docker group", "minikube",
                           "kubeadm", "audit-policy", "test pod"):
             self.assertNotIn(forbidden, source.lower())
-if __name__ == "__main__": unittest.main()
+if __name__ == "__main__":
+    ARTIFACTS = artifacts_for(sys.argv[1:])
+    sys.argv[1:] = []
+    unittest.main()

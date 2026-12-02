@@ -1,5 +1,6 @@
-"""Explicit-path W2/W3 checks. Regex checks are superficial source contracts;
-they do not prove ordering, guards, native behavior, or AD/SYSVOL semantics."""
+"""W2/W3 checks use role-local artifacts by default; script mode accepts paths.
+Regex checks are superficial source contracts; they do not prove ordering,
+guards, native behavior, or AD/SYSVOL semantics."""
 from pathlib import Path
 import re
 import sys
@@ -44,7 +45,6 @@ EXPECTED_DEFAULTS = {
     "windows_logging_policy_domain": "",
     "windows_logging_policy_server": "",
     "windows_logging_policy_owner_id": "ludus-windows-logging-policy",
-    "windows_logging_policy_management_host": "",
     "windows_logging_policy_state_dir": r"C:\ProgramData\Ludus\WindowsLoggingPolicy",
     "windows_logging_policy_logging_enabled": False,
     "windows_logging_policy_enrollment_enabled": False,
@@ -118,8 +118,12 @@ class Artifacts:
         return value
 
 
-ARTIFACTS = Artifacts(sys.argv[1:])
-sys.argv[1:] = []
+def default_artifact_paths():
+    role_root = Path(__file__).resolve().parents[1]
+    return [role_root / name for name in sorted(REQUIRED)]
+
+
+ARTIFACTS = Artifacts(default_artifact_paths())
 
 
 def assert_strict(case, actual, expected, location="defaults"):
@@ -414,4 +418,6 @@ class PolicyContractStatic(unittest.TestCase):
                           f"invocation-local failure progress missing {token}")
 
 if __name__ == "__main__":
+    ARTIFACTS = Artifacts(sys.argv[1:])
+    sys.argv[1:] = []
     unittest.main()

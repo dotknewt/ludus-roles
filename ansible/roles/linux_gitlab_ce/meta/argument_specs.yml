@@ -1,0 +1,19 @@
+---
+argument_specs:
+  main:
+    short_description: Install GitLab CE and optionally create groups and users.
+    options:
+      ludus_gitlab:
+        type: dict
+        required: false
+        default:
+          bootstrap:
+            enabled: false
+            token_file: /var/lib/ludus/gitlab/bootstrap-api-token
+          smtp: 127.0.0.1
+          url: http://localhost:8080
+          email_from: gitlab@example.com
+          displayname: gitlab
+          replyto: no-reply@example.com
+          emailroot: admin@example.com
+        description: GitLab CE installation, mail, content, and delegated bootstrap settings.

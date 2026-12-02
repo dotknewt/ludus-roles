@@ -1,0 +1,91 @@
+---
+argument_specs:
+  main:
+    short_description: Install and configure a Docker-executor GitLab Runner.
+    options:
+      ludus_gitlab_runner_url:
+        type: str
+        required: true
+        description: URL of the GitLab instance to register against.
+      ludus_gitlab_runner_auth_token:
+        type: str
+        required: false
+        default: ""
+        description: Existing runner authentication token; required when server bootstrap is disabled.
+      ludus_gitlab_runner_bootstrap_from_server:
+        type: bool
+        required: false
+        default: false
+        description: Enable project and runner provisioning through the GitLab API.
+      ludus_gitlab_runner_bootstrap_host:
+        type: str
+        required: false
+        default: ""
+        description: Explicit inventory host from which to read the protected API token when bootstrap is enabled without an explicit API token.
+      ludus_gitlab_runner_name:
+        type: str
+        required: false
+        default: ludus-docker-runner
+        description: Description assigned to the registered runner.
+      ludus_gitlab_runner_tags:
+        type: list
+        elements: str
+        required: false
+        default:
+          - docker
+        description: Tags provisioned for the runner.
+      ludus_gitlab_runner_executor_image:
+        type: str
+        required: false
+        default: alpine:latest
+        description: Default Docker executor image and CI image.
+      ludus_gitlab_runner_config_path:
+        type: path
+        required: false
+        default: /etc/gitlab-runner/config.toml
+        description: Package-service path; other paths are rejected.
+      ludus_gitlab_runner_user:
+        type: str
+        required: false
+        default: gitlab-runner
+        description: Account added to the Docker group.
+      ludus_gitlab_runner_project_name:
+        type: str
+        required: false
+        default: ludus-runner-demo
+        description: Bootstrap project display name.
+      ludus_gitlab_runner_project_namespace:
+        type: str
+        required: false
+        default: root
+        description: Namespace path used for the bootstrap project.
+      ludus_gitlab_runner_project_path:
+        type: str
+        required: false
+        default: root/ludus-runner-demo
+        description: Full namespace and project path used for bootstrap.
+      ludus_gitlab_runner_api_token:
+        type: str
+        required: false
+        default: ""
+        description: Optional explicit API token used instead of delegated bootstrap.
+      ludus_gitlab_runner_smoke_ci_enabled:
+        type: bool
+        required: false
+        default: true
+        description: Manage the sample CI file during bootstrap.
+      ludus_gitlab_runner_ci_file:
+        type: str
+        required: false
+        default: .gitlab-ci.yml
+        description: CI configuration path in the bootstrap project.
+      ludus_gitlab_runner_allow_ci_file_replace:
+        type: bool
+        required: false
+        default: false
+        description: Permit replacing an existing CI file during bootstrap.
+      ludus_gitlab_runner_state_path:
+        type: path
+        required: false
+        default: /var/lib/ludus/gitlab-runner/runner.json
+        description: Protected runner credential recovery state path.

@@ -16,7 +16,7 @@
 - name: (GITLAB-CE) Check if GitLab-CE is already installed
   ansible.builtin.stat:
     path: /etc/gitlab
-  register: ludus_gitlab_ce_installed  # noqa: var-naming[no-role-prefix] — Existing task variable retained for compatibility.
+  register: ludus_gitlab_ce_installed  # noqa: var-naming[no-role-prefix] - Existing task variable retained for compatibility.
 
 - name: (GITLAB-CE) Download GitLab-CE Deb script
   ansible.builtin.get_url:

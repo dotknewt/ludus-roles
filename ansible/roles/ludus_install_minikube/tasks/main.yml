@@ -1,4 +1,8 @@
 ---
+- name: Install Docker before Minikube
+  ansible.builtin.include_role:
+    name: dotknewt.linux_install_docker
+
 - name: Download Minikube
   ansible.builtin.get_url:
     url: "https://storage.googleapis.com/minikube/releases/latest/minikube_\

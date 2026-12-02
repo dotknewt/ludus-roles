@@ -1,0 +1,25 @@
+---
+argument_specs:
+  main:
+    short_description: Install a pinned native single-node K3s prerequisite.
+    options:
+      ludus_k3s_bootstrap_service_retries:
+        type: int
+        required: false
+        default: 60
+        description: Number of retries while waiting for the K3s service (1-120).
+      ludus_k3s_bootstrap_service_delay:
+        type: int
+        required: false
+        default: 5
+        description: Delay in seconds between K3s service readiness retries (1-10 seconds).
+      ludus_k3s_bootstrap_api_retries:
+        type: int
+        required: false
+        default: 60
+        description: Number of retries while waiting for the K3s API (1-120).
+      ludus_k3s_bootstrap_api_delay:
+        type: int
+        required: false
+        default: 5
+        description: Delay in seconds between K3s API readiness retries (1-10 seconds).

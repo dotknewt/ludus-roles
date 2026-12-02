@@ -10,4 +10,4 @@
       ansible.builtin.fail:
         msg: This play is for ansible-playbook --syntax-check only.
   roles:
-    - role: windows_sysinternals
+    - role: dotknewt.windows_sysinternals

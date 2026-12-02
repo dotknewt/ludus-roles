@@ -1,0 +1,149 @@
+---
+argument_specs:
+  main:
+    short_description: Collect existing container logs for Splunk Platform HEC.
+    options:
+      splunk_container_logs_mode:
+        type: str
+        required: true
+        description: Required scalar collection mode, either docker or kubernetes.
+      splunk_container_logs_hec_endpoint:
+        type: str
+        required: true
+        description: Exact HTTP(S) /services/collector/event URL.
+      splunk_container_logs_hec_index:
+        type: str
+        required: true
+        description: Required destination HEC index.
+      splunk_container_logs_owner_id:
+        type: str
+        required: false
+        default: ludus-container-logs
+        description: Stable ownership identity for managed resources.
+      splunk_container_logs_hec_token:
+        type: str
+        required: false
+        default: ""
+        description: HEC token; required except in Kubernetes mode when an existing Secret is used.
+      splunk_container_logs_tls_verify:
+        type: bool
+        required: false
+        default: true
+        description: Verify HEC TLS certificates; false maps only to TLS certificate skipping.
+      splunk_container_logs_allow_insecure_http:
+        type: bool
+        required: false
+        default: false
+        description: Separate permission for a plaintext HTTP HEC endpoint.
+      splunk_container_logs_ca_file:
+        type: str
+        required: false
+        default: ""
+        description: Optional readable HEC CA bundle path; in Kubernetes existing-Secret mode it must be empty.
+      splunk_container_logs_start_at:
+        type: str
+        required: false
+        default: end
+        description: Starting position for new log files without offsets, either end or beginning.
+      splunk_container_logs_docker_include:
+        type: list
+        elements: str
+        required: false
+        default: []
+        description: In Docker mode, required nonempty explicit Docker JSON log source paths.
+      splunk_container_logs_docker_exclude:
+        type: list
+        elements: str
+        required: false
+        default: []
+        description: In Docker mode, optional explicit Docker JSON log source paths to exclude.
+      splunk_container_logs_docker_state_dir:
+        type: str
+        required: false
+        default: /var/lib/splunk-container-logs
+        description: In Docker mode, writable persistent Docker collector state root.
+      splunk_container_logs_docker_logging_driver:
+        type: str
+        required: false
+        default: ""
+        description: In Docker mode, Docker logging driver, which must explicitly equal json-file.
+      splunk_container_logs_collector_url:
+        type: str
+        required: false
+        default: >-
+          https://github.com/signalfx/splunk-otel-collector/releases/download/v0.163.0/splunk-otel-collector_0.163.0_amd64.tar.gz
+        description: In Docker mode, collector archive URL; same-digest mirrors may override it.
+      splunk_container_logs_chart_url:
+        type: str
+        required: false
+        default: >-
+          https://github.com/signalfx/splunk-otel-collector-chart/releases/download/splunk-otel-collector-0.163.0/splunk-otel-collector-0.163.0.tgz
+        description: In Kubernetes mode, Kubernetes chart URL; same-digest mirrors may override it.
+      splunk_container_logs_queue_size:
+        type: raw
+        required: false
+        default: 1000
+        description: Queue request count from 1 through 2147483647, as an integer or canonical decimal string.
+      splunk_container_logs_queue_max_disk_mib:
+        type: raw
+        required: false
+        default: 512
+        description: Queue disk limit from 200 through 8796093022207 MiB, checked before conversion to bytes, as an integer or canonical decimal string.
+      splunk_container_logs_kubeconfig:
+        type: str
+        required: false
+        default: ""
+        description: In Kubernetes mode, existing readable kubeconfig is required.
+      splunk_container_logs_kube_context:
+        type: str
+        required: false
+        default: ""
+        description: In Kubernetes mode, exact existing kubeconfig context is required and never inferred from the current context.
+      splunk_container_logs_k8s_cluster_name:
+        type: str
+        required: false
+        default: ""
+        description: In Kubernetes mode, exact Kubernetes cluster name named by the context is required as the stable ownership marker.
+      splunk_container_logs_k8s_namespace:
+        type: str
+        required: false
+        default: splunk-logs
+        description: In Kubernetes mode, owned Kubernetes namespace; unmanaged existing destinations are rejected.
+      splunk_container_logs_k8s_release:
+        type: str
+        required: false
+        default: splunk-container-logs
+        description: In Kubernetes mode, owned Helm release name.
+      splunk_container_logs_k8s_existing_secret:
+        type: str
+        required: false
+        default: ""
+        description: In Kubernetes mode, existing external HEC Secret name, mutually exclusive with caller token and local CA.
+      splunk_container_logs_k8s_node_selector:
+        type: dict
+        required: false
+        default: {}
+        description: In Kubernetes mode, required nonempty positive label-valid node selector; Linux and amd64 are enforced.
+      splunk_container_logs_k8s_tolerations:
+        type: list
+        elements: dict
+        required: false
+        default: []
+        description: In Kubernetes mode, explicit Kubernetes agent tolerations.
+      splunk_container_logs_k8s_log_paths:
+        type: list
+        elements: str
+        required: false
+        default:
+          - /var/log/pods
+        description: In Kubernetes mode, host log paths; /var/log/pods is required and /var/log/containers is an optional supplemental read-only mount.
+      splunk_container_logs_k8s_checkpoint_path:
+        type: str
+        required: false
+        default: /var/addon/splunk/otel_pos
+        description: In Kubernetes mode, stable normalized dedicated writable checkpoint host path.
+      splunk_container_logs_k8s_queue_path:
+        type: str
+        required: false
+        default: /var/addon/splunk/exporter_queue
+        description: In Kubernetes mode, stable normalized dedicated writable exporter queue host path disjoint from the checkpoint path.

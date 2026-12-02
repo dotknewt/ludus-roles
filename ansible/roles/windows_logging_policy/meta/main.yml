@@ -1,14 +1,21 @@
 ---
 galaxy_info:
-  author: dotknewt
   role_name: windows_logging_policy
-  description: Native readable Windows domain logging policy state and preflight helpers
+  author: dotknewt
+  description: Configure Windows domain logging policy and check its preconditions.
   license: AGPL-3.0-or-later
   min_ansible_version: "2.16"
+  platforms:
+    - name: Windows
+      versions:
+        - "2022"
   galaxy_tags:
     - windows
-    - logging
     - grouppolicy
+    - logging
+    - security
     - ludus
-
+    - lab
 dependencies: []
+collections:
+  - ansible.windows

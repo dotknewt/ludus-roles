@@ -1,8 +1,5 @@
 ---
-splunk_container_logs_mode: ""
 splunk_container_logs_owner_id: ludus-container-logs
-splunk_container_logs_hec_endpoint: ""
-splunk_container_logs_hec_index: ""
 splunk_container_logs_hec_token: ""
 splunk_container_logs_tls_verify: true
 splunk_container_logs_allow_insecure_http: false

@@ -1,5 +1,5 @@
 ---
-ludus_gitlab:  # noqa: var-naming[no-role-prefix] — Public variable retained for compatibility.
+ludus_gitlab:  # noqa: var-naming[no-role-prefix] - Public variable retained for compatibility.
   bootstrap:
     enabled: false
     token_file: /var/lib/ludus/gitlab/bootstrap-api-token

@@ -542,11 +542,25 @@ def test_rejected_malcolm_input_precedes_docker_role_mutation(tmp_path: Path) ->
     assert not sentinel.exists()
 
 
+def test_malcolm_keeps_fetch_only_docker_dependency_and_include_contract() -> None:
+    meta = yaml.safe_load((ROLE_DIR / "meta" / "main.yml").read_text(encoding="utf-8"))
+    packages = yaml.safe_load((ROLE_DIR / "tasks" / "packages.yml").read_text(encoding="utf-8"))
+
+    assert meta["dependencies"] == []
+    assert packages[0] == {
+        "name": "Install Docker for the selected Malcolm account",
+        "ansible.builtin.include_role": {"name": "dotknewt.linux_install_docker"},
+        "vars": {"ludus_install_docker_user": "{{ ludus_install_malcolm_user }}"},
+    }
+
+
+@pytest.mark.skipif(
+    not DOCKER_ROLE.is_dir(),
+    reason="sibling linux_install_docker role is not present",
+)
 def test_docker_role_is_reused_after_preflight_for_selected_account() -> None:
     defaults = yaml.safe_load((DOCKER_ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
     tasks = yaml.safe_load((DOCKER_ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))
-    meta = yaml.safe_load((ROLE_DIR / "meta" / "main.yml").read_text(encoding="utf-8"))
-    packages = yaml.safe_load((ROLE_DIR / "tasks" / "packages.yml").read_text(encoding="utf-8"))
     user_task = next(task for task in tasks if "ansible.builtin.user" in task)
     user_args = user_task["ansible.builtin.user"]
 
@@ -555,10 +569,4 @@ def test_docker_role_is_reused_after_preflight_for_selected_account() -> None:
         "name": "{{ ludus_install_docker_user }}",
         "groups": ["docker"],
         "append": True,
-    }
-    assert meta["dependencies"] == []
-    assert packages[0] == {
-        "name": "Install Docker for the selected Malcolm account",
-        "ansible.builtin.include_role": {"name": "dotknewt.linux_install_docker"},
-        "vars": {"ludus_install_docker_user": "{{ ludus_install_malcolm_user }}"},
     }

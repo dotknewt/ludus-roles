@@ -1,16 +1,30 @@
 ---
 galaxy_info:
-  author: dotknewt
   role_name: splunk_forwarder
+  author: dotknewt
   description: Install and configure Splunk Universal Forwarder on Linux and Windows.
   license: AGPL-3.0-or-later
   min_ansible_version: "2.16"
   platforms:
     - name: Debian
-      versions: [trixie]
+      versions:
+        - trixie
     - name: Ubuntu
-      versions: [noble, resolute]
-    # Galaxy's metadata schema has no Windows 11 version token; runtime guards include it.
+      versions:
+        - noble
+        - resolute
     - name: Windows
-      versions: ['2019', '2022', '2025']
+      versions:
+        - "2019"
+        - "2022"
+        - "2025"
+  galaxy_tags:
+    - windows
+    - linux
+    - splunk
+    - logging
+    - ludus
+    - lab
 dependencies: []
+collections:
+  - ansible.windows

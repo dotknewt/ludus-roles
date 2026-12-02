@@ -1,16 +1,20 @@
 ---
-dependencies: []
-
 galaxy_info:
   role_name: ludus_install_remnux
   author: dotknewt
-  description: An Ansible Role that installs REMnux on Ubuntu 24.04 systems
+  description: Install REMnux on Ubuntu 24.04.
   license: AGPL-3.0-or-later
-  min_ansible_version: "2.10"
+  min_ansible_version: "2.16"
   platforms:
     - name: Ubuntu
+      versions:
+        - noble
   galaxy_tags:
-    - reverseengineering
+    - linux
     - remnux
-
+    - forensics
+    - security
+    - ludus
+    - lab
+dependencies: []
 collections: []
