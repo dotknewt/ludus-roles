@@ -122,6 +122,10 @@ def argument_option_problems(options):
             problems.append(f"{name}: description must be non-empty")
         if option.get("required") is True and "default" in option:
             problems.append(f"{name}: required options cannot have a default")
+        if option.get("type") == "path":
+            problems.append(f"{name}: type path expands on the controller; use str")
+        if option.get("elements") == "path":
+            problems.append(f"{name}: elements path expands on the controller; use str")
     return problems
 
 
@@ -238,6 +242,33 @@ class ArgumentRuleUnitTests(unittest.TestCase):
             any("description must be non-empty" in problem for problem in problems)
         )
         self.assertTrue(any("cannot have a default" in problem for problem in problems))
+
+        path_options = {
+            "managed_path": {
+                "type": "path",
+                "required": False,
+                "description": "Managed-host path.",
+            },
+            "managed_paths": {
+                "type": "list",
+                "elements": "path",
+                "required": False,
+                "description": "Managed-host paths.",
+            },
+        }
+        path_problems = argument_option_problems(path_options)
+        self.assertTrue(
+            any(
+                "managed_path" in problem and "use str" in problem
+                for problem in path_problems
+            )
+        )
+        self.assertTrue(
+            any(
+                "managed_paths" in problem and "use str" in problem
+                for problem in path_problems
+            )
+        )
 
     def test_defaults_match_rule_accepts_and_rejects_data(self):
         options = {

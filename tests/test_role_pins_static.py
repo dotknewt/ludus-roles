@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rolelib import ROOT, git_environment, require_initialized_roles
 import pins
 from pins import (
+    dependency_branch_results,
     dependency_branch_violations,
     pin_tag_violations,
     pin_violations,
@@ -62,6 +63,20 @@ class RolePinTests(unittest.TestCase):
                 self.assertEqual(len(problems), 1)
                 self.assertIn("example", problems[0])
                 self.assertIn(expected, problems[0])
+
+    def test_lightweight_version_tag_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = self._make_pinned_repo(Path(temporary), [])
+            self._git(
+                repo / "ansible" / "roles" / "example",
+                "tag",
+                "1.2.3",
+            )
+            problems = pin_violations(repo, "HEAD")
+            self.assertEqual(
+                problems,
+                ["example: version tag 1.2.3 is not annotated"],
+            )
 
     def test_pin_must_be_greater_than_changed_base_pin(self):
         for new_version, expected_problem, expected_text in (
@@ -117,7 +132,7 @@ class RolePinTests(unittest.TestCase):
                 self._init_repo(source)
                 self._write(source / "README", "role\n")
                 self._commit(source, "role")
-                self._git(source, "tag", new_version)
+                self._tag(source, new_version)
                 self._git(repo, "rm", "-q", "-r", "ansible/roles/example")
                 self._git(
                     repo,
@@ -148,7 +163,7 @@ class RolePinTests(unittest.TestCase):
             self._init_repo(source)
             self._write(source / "README", "role\n")
             self._commit(source, "role")
-            self._git(source, "tag", "1.1.0")
+            self._tag(source, "1.1.0")
             self._git(repo, "rm", "-q", "-r", "ansible/roles/example")
             self._git(
                 repo,
@@ -178,7 +193,7 @@ class RolePinTests(unittest.TestCase):
             self._init_repo(source)
             self._write(source / "README", "role\n")
             self._commit(source, "role")
-            self._git(source, "tag", "1.1.0")
+            self._tag(source, "1.1.0")
             self._git(repo, "rm", "-q", "-r", "ansible/roles/example")
             self._git(
                 repo,
@@ -220,10 +235,10 @@ class RolePinTests(unittest.TestCase):
             self._write(source / "README", "old\n")
             self._commit(source, "old")
             old = self._head(source)
-            self._git(source, "tag", "1.0.0")
+            self._tag(source, "1.0.0")
             self._write(source / "README", "new\n")
             self._commit(source, "new")
-            self._git(source, "tag", "1.1.0")
+            self._tag(source, "1.1.0")
 
             repo = root / "repo"
             self._init_repo(repo)
@@ -331,30 +346,14 @@ class RolePinTests(unittest.TestCase):
         self.assertEqual(pin_violations(ROOT, base), [])
 
     def test_dependency_branch_is_present_and_contains_pin(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            target = self._make_role_repository(root / "target", "target")
-            self._git(target, "branch", "release-1")
-            dependent = self._make_role_repository(
-                root / "dependent",
-                "dependent",
-                "- name: dotknewt.target\n"
-                "  src: https://example.invalid/target\n"
-                "  version: release-1\n",
-            )
-            repo = self._make_parent_with_roles(root / "source", target, dependent)
-            self.assertEqual(dependency_branch_violations(repo), [])
-
-    def test_dependency_branch_must_exist_and_contain_pin(self):
-        for mode in ("missing", "does-not-contain"):
-            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
+        for single_branch in (False, True):
+            with (
+                self.subTest(single_branch=single_branch),
+                tempfile.TemporaryDirectory() as temporary,
+            ):
                 root = Path(temporary)
                 target = self._make_role_repository(root / "target", "target")
-                if mode == "does-not-contain":
-                    old = self._head(target)
-                    self._git(target, "branch", "release-1", old)
-                    self._write(target / "README", "new\n")
-                    self._commit(target, "new target")
+                self._git(target, "branch", "release-1")
                 dependent = self._make_role_repository(
                     root / "dependent",
                     "dependent",
@@ -363,9 +362,119 @@ class RolePinTests(unittest.TestCase):
                     "  version: release-1\n",
                 )
                 repo = self._make_parent_with_roles(root / "source", target, dependent)
-                if mode == "missing":
+                if single_branch:
+                    target_checkout = repo / "ansible" / "roles" / "target"
                     self._git(
-                        repo / "ansible" / "roles" / "target",
+                        target_checkout,
+                        "config",
+                        "--replace-all",
+                        "remote.origin.fetch",
+                        "+refs/heads/release-1:refs/remotes/origin/release-1",
+                    )
+                problems, unverifiable = dependency_branch_results(repo)
+                self.assertEqual(problems, [])
+                self.assertEqual(unverifiable, [])
+
+    def test_dependency_branch_major_rules(self):
+        cases = (
+            ("equal-contained", "2.0.0", "release-2", True, False),
+            ("equal-not-contained", "2.1.0", "release-2", False, True),
+            ("lower-present", "2.0.0", "release-1", True, False),
+            ("lower-missing", "2.0.0", "release-1", False, True),
+            ("higher", "1.0.0", "release-2", False, True),
+        )
+        for mode, tag, declared, branch_contains, violation in cases:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                target_tag = "2.0.0" if mode == "equal-not-contained" else tag
+                target = self._make_role_repository(
+                    root / "target", "target", tag=target_tag
+                )
+                if declared == "release-2" and mode == "equal-not-contained":
+                    old = self._head(target)
+                    self._git(target, "branch", declared, old)
+                    self._write(target / "README", "new\n")
+                    self._commit(target, "new target")
+                    self._tag(target, "2.1.0")
+                elif branch_contains:
+                    self._git(target, "branch", declared)
+                dependent = self._make_role_repository(
+                    root / "dependent",
+                    "dependent",
+                    "- name: dotknewt.target\n"
+                    "  src: https://example.invalid/target\n"
+                    f"  version: {declared}\n",
+                )
+                repo = self._make_parent_with_roles(root / "source", target, dependent)
+                if mode == "lower-missing":
+                    target_checkout = repo / "ansible" / "roles" / "target"
+                    self._git(
+                        target_checkout,
+                        "update-ref",
+                        "-d",
+                        "refs/remotes/origin/release-1",
+                    )
+                problems, unverifiable = dependency_branch_results(repo)
+                self.assertEqual(bool(problems), violation)
+                self.assertEqual(unverifiable, [])
+                if mode == "equal-not-contained":
+                    self.assertIn("does not contain pinned commit", problems[0])
+                elif mode == "lower-missing":
+                    self.assertIn("missing remote-tracking branch", problems[0])
+                elif mode == "higher":
+                    self.assertEqual(
+                        problems,
+                        [
+                            "dependent requires release-2 of target, but this "
+                            "source pins 1.0.0"
+                        ],
+                    )
+
+    def test_dependency_branch_must_exist_and_contain_pin(self):
+        for mode in (
+            "wildcard-missing",
+            "single-branch",
+            "shallow",
+            "does-not-contain",
+        ):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                target = self._make_role_repository(root / "target", "target")
+                if mode == "does-not-contain":
+                    old = self._head(target)
+                    self._git(target, "branch", "release-1", old)
+                    self._write(target / "README", "new\n")
+                    self._commit(target, "new target")
+                    self._tag(target, "1.1.0")
+                dependent = self._make_role_repository(
+                    root / "dependent",
+                    "dependent",
+                    "- name: dotknewt.target\n"
+                    "  src: https://example.invalid/target\n"
+                    "  version: release-1\n",
+                )
+                repo = self._make_parent_with_roles(root / "source", target, dependent)
+                target_checkout = repo / "ansible" / "roles" / "target"
+                if mode == "single-branch":
+                    default_branch = self._git(
+                        target_checkout, "symbolic-ref", "--short", "HEAD"
+                    ).stdout.strip()
+                    self._git(
+                        target_checkout,
+                        "config",
+                        "--replace-all",
+                        "remote.origin.fetch",
+                        f"+refs/heads/{default_branch}:refs/remotes/origin/{default_branch}",
+                    )
+                    self._git(
+                        target_checkout,
+                        "update-ref",
+                        "-d",
+                        "refs/remotes/origin/release-1",
+                    )
+                elif mode == "shallow":
+                    self._git(
+                        target_checkout,
                         "fetch",
                         "--depth",
                         "1",
@@ -373,20 +482,30 @@ class RolePinTests(unittest.TestCase):
                         "HEAD",
                     )
                     self._git(
-                        repo / "ansible" / "roles" / "target",
+                        target_checkout,
                         "update-ref",
                         "-d",
                         "refs/remotes/origin/release-1",
                     )
-                problems = dependency_branch_violations(repo)
-                self.assertEqual(len(problems), 1)
-                if mode == "missing":
+                problems, unverifiable = dependency_branch_results(repo)
+                if mode == "wildcard-missing":
+                    self.assertEqual(len(problems), 1)
+                    self.assertEqual(unverifiable, [])
                     self.assertIn(
-                        "missing remote-tracking branch origin/release-1 "
-                        "(shallow or single-branch clone?)",
+                        "missing remote-tracking branch origin/release-1",
                         problems[0],
                     )
+                elif mode in {"single-branch", "shallow"}:
+                    self.assertEqual(problems, [])
+                    self.assertEqual(len(unverifiable), 1)
+                    self.assertIn(
+                        "cannot verify origin/release-1 in a shallow or "
+                        "single-branch clone",
+                        unverifiable[0],
+                    )
                 else:
+                    self.assertEqual(unverifiable, [])
+                    self.assertEqual(len(problems), 1)
                     self.assertIn(
                         "origin/release-1 does not contain pinned commit",
                         problems[0],
@@ -459,6 +578,27 @@ class RolePinTests(unittest.TestCase):
             problems = dependency_branch_violations(repo)
             self.assertEqual(problems, ["target: is not a submodule"])
 
+    def test_declared_dependency_target_missing_from_tree_is_reported(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            target = self._make_role_repository(root / "target", "target")
+            dependent = self._make_role_repository(
+                root / "dependent",
+                "dependent",
+                "- name: dotknewt.target\n"
+                "  src: https://example.invalid/target\n"
+                "  version: release-1\n",
+            )
+            repo = self._make_parent_with_roles(root / "source", target, dependent)
+            shutil.rmtree(repo / "ansible" / "roles" / "target")
+            self._git(repo, "update-index", "--force-remove", "ansible/roles/target")
+            self._commit(repo, "remove target from tree")
+            problems = dependency_branch_violations(repo)
+            self.assertEqual(
+                problems,
+                ["target: declared in .gitmodules but not present in the tree"],
+            )
+
     @classmethod
     def _make_pinned_repo(cls, root, tags):
         source = root / "source"
@@ -467,7 +607,7 @@ class RolePinTests(unittest.TestCase):
         cls._write(source / "README", "role\n")
         cls._commit(source, "role")
         for tag in tags:
-            cls._git(source, "tag", tag)
+            cls._tag(source, tag)
         cls._init_repo(repo)
         (repo / "ansible" / "roles").mkdir(parents=True)
         cls._git(
@@ -483,7 +623,7 @@ class RolePinTests(unittest.TestCase):
         return repo
 
     @classmethod
-    def _make_role_repository(cls, path, name, dependencies="[]\n"):
+    def _make_role_repository(cls, path, name, dependencies="[]\n", tag="1.0.0"):
         cls._init_repo(path)
         (path / "meta").mkdir()
         dependency_text = " []\n" if dependencies == "[]\n" else "\n" + dependencies
@@ -492,6 +632,8 @@ class RolePinTests(unittest.TestCase):
             f"galaxy_info:\n  role_name: {name}\ndependencies:" + dependency_text,
         )
         cls._commit(path, "role")
+        if tag is not None:
+            cls._tag(path, tag)
         return path
 
     @classmethod
@@ -515,7 +657,11 @@ class RolePinTests(unittest.TestCase):
     def _add_source_commit(cls, source, version):
         cls._write(source / "README", f"{version}\n")
         cls._commit(source, version)
-        cls._git(source, "tag", "-f", version)
+        cls._tag(source, version)
+
+    @classmethod
+    def _tag(cls, repo, tag):
+        cls._git(repo, "tag", "-a", "-m", tag, tag)
 
     @classmethod
     def _update_pin(cls, repo, source):
