@@ -1,7 +1,0 @@
----
-galaxy_info:
-  role_name: ludus_rearm_windows
-  author: dotknewt
-  description: Rearm Windows hosts
-  license: AGPL-3.0-or-later
-dependencies: []
