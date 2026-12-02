@@ -136,7 +136,13 @@ def _tag_version(repo: Path, commit: str) -> tuple[str | None, str | None]:
     tags = _tags_at(repo, commit)
     versions = [tag for tag in tags if _SEMVER.fullmatch(tag)]
     if len(versions) == 1:
-        return versions[0], None
+        tag = versions[0]
+        result = _run(repo, "cat-file", "-t", tag)
+        if result.returncode:
+            return None, _first_error(result)
+        if result.stdout.strip() != "tag":
+            return None, f"version tag {tag} is not annotated"
+        return tag, None
     found = ", ".join(tags) if tags else "<none>"
     return (
         None,
@@ -250,11 +256,34 @@ def _is_shallow(repo: Path) -> bool:
     return result.returncode == 0 and result.stdout.strip() == "true"
 
 
-def dependency_branch_violations(repo: Path, roles_dir: str = _ROLES_DIR) -> list[str]:
-    """Check release branches for every declared dotknewt role dependency."""
+def _has_origin_wildcard_fetch(repo: Path) -> bool:
+    result = _run(repo, "config", "--get-all", "remote.origin.fetch")
+    if result.returncode:
+        return False
+    return "+refs/heads/*:refs/remotes/origin/*" in result.stdout.splitlines()
+
+
+def dependency_branch_results(
+    repo: Path, roles_dir: str = _ROLES_DIR
+) -> tuple[list[str], list[str]]:
+    """Return dependency branch violations and unverifiable results."""
     entries = _tree_entries(repo, "HEAD", roles_dir)
     role_paths = {}
     problems = []
+    unverifiable = []
+    declared = declared_submodules(repo)
+    roles_prefix = roles_dir.rstrip("/") + "/"
+    missing_tree = set()
+    for submodule_path in declared:
+        if not submodule_path.startswith(roles_prefix):
+            continue
+        role_name = submodule_path[len(roles_prefix) :]
+        if not role_name or "/" in role_name or role_name in entries:
+            continue
+        missing_tree.add(role_name)
+        problems.append(
+            f"{role_name}: declared in .gitmodules but not present in the tree"
+        )
     uninitialized = set(uninitialized_roles(repo, roles_dir))
     for role_name, (mode, _commit) in sorted(entries.items()):
         if mode != "160000":
@@ -285,6 +314,8 @@ def dependency_branch_violations(repo: Path, roles_dir: str = _ROLES_DIR) -> lis
             branch = f"origin/release-{match.group(1)}"
             target_path = role_paths.get(target_name)
             if target_path is None:
+                if target_name in missing_tree:
+                    continue
                 if target_name in uninitialized:
                     continue
                 if target_name in entries and entries[target_name][0] != "160000":
@@ -300,6 +331,18 @@ def dependency_branch_violations(repo: Path, roles_dir: str = _ROLES_DIR) -> lis
                 continue
             checked.add(key)
             reference = f"refs/remotes/{branch}"
+            version_tag, tag_problem = _tag_version(target_path, target_commit)
+            if tag_problem is not None:
+                problems.append(f"{target_name}: {tag_problem}")
+                continue
+            pinned_major = int(version_tag.split(".", 1)[0])
+            declared_major = int(match.group(1))
+            if declared_major > pinned_major:
+                problems.append(
+                    f"{dependent_name} requires release-{declared_major} "
+                    f"of {target_name}, but this source pins {version_tag}"
+                )
+                continue
             branch_result = _run(
                 target_path,
                 "rev-parse",
@@ -308,14 +351,17 @@ def dependency_branch_violations(repo: Path, roles_dir: str = _ROLES_DIR) -> lis
                 f"{reference}^{{commit}}",
             )
             if branch_result.returncode:
-                suffix = (
-                    " (shallow or single-branch clone?)"
-                    if _is_shallow(target_path)
-                    else ""
-                )
-                problems.append(
-                    f"{dependency_name}: missing remote-tracking branch {branch}{suffix}"
-                )
+                if _is_shallow(target_path) or not _has_origin_wildcard_fetch(
+                    target_path
+                ):
+                    unverifiable.append(
+                        f"{dependency_name}: cannot verify {branch} in a "
+                        "shallow or single-branch clone"
+                    )
+                else:
+                    problems.append(
+                        f"{dependency_name}: missing remote-tracking branch {branch}"
+                    )
                 continue
             contains = _run(
                 target_path,
@@ -325,10 +371,17 @@ def dependency_branch_violations(repo: Path, roles_dir: str = _ROLES_DIR) -> lis
                 reference,
             )
             if contains.returncode == 1:
-                problems.append(
-                    f"{dependency_name}: {branch} does not contain pinned commit "
-                    f"{target_commit}"
-                )
+                if declared_major == pinned_major:
+                    problems.append(
+                        f"{dependency_name}: {branch} does not contain pinned commit "
+                        f"{target_commit}"
+                    )
             elif contains.returncode:
                 problems.append(f"{dependency_name}: {_first_error(contains)}")
+    return problems, unverifiable
+
+
+def dependency_branch_violations(repo: Path, roles_dir: str = _ROLES_DIR) -> list[str]:
+    """Return dependency branch violations, excluding unverifiable results."""
+    problems, _unverifiable = dependency_branch_results(repo, roles_dir)
     return problems

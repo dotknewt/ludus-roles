@@ -1,6 +1,7 @@
 import ast
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -22,7 +23,7 @@ from rolelib import (
     role_dirs,
 )
 from rolelib import all_role_dirs, uninitialized_roles
-from pins import dependency_branch_violations, submodule_state
+from pins import dependency_branch_results, submodule_state
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
@@ -204,7 +205,13 @@ class RoleFileStaticTests(unittest.TestCase):
         self.assertEqual(len(LEGACY_REPOSITORIES), 17)
         self.assertEqual(
             set(declared),
-            {f"ansible/roles/{role.name}" for role in all_role_dirs()},
+            {f"ansible/roles/{name}" for name in LEGACY_REPOSITORIES}
+            | {
+                f"ansible/roles/{role.name}"
+                for role in all_role_dirs()
+                if role.name not in LEGACY_REPOSITORIES
+                and ROLE_NAME_PATTERN.fullmatch(role.name)
+            },
         )
         for role in all_role_dirs():
             with self.subTest(role=role.name):
@@ -223,12 +230,31 @@ class RoleFileStaticTests(unittest.TestCase):
                 self.assertEqual(
                     (role / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes()
                 )
-                self.assertTrue((role / ".gitignore").is_file())
+                standard = (ROOT / "docs" / "role-standard.md").read_text()
+                match = re.search(
+                    r"Each role repository has the AGPL `LICENSE` and this "
+                    r"`\.gitignore`:\n\n```gitignore\n(.*?)```",
+                    standard,
+                    re.DOTALL,
+                )
+                self.assertIsNotNone(
+                    match,
+                    "required .gitignore block not found in docs/role-standard.md",
+                )
+                required = match.group(1)
+                actual = (role / ".gitignore").read_text()
+                self.assertTrue(
+                    actual.startswith(required),
+                    f"{role}: .gitignore does not start with the required standard block",
+                )
                 self.assertFalse((role / "meta" / "version.yml").exists())
 
     def test_dependency_branches(self):
         self._require_initialized_submodules()
-        self.assertEqual(dependency_branch_violations(ROOT), [])
+        problems, unverifiable = dependency_branch_results(ROOT)
+        self.assertEqual(problems, [])
+        if unverifiable:
+            self.skipTest("\n".join(unverifiable))
 
     def test_syntax_playbook_exists(self):
         for role in role_dirs():

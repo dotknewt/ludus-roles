@@ -1,3 +1,0 @@
-- name: dotknewt.linux_install_docker
-  src: https://github.com/dotknewt/ludus_docker
-  version: release-1

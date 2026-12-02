@@ -57,9 +57,10 @@ unsigned tag in bare `MAJOR.MINOR.PATCH` form, without a leading `v`.
 
 A role that other roles depend on keeps a `release-<MAJOR>` branch. That branch
 is fast-forwarded for every release in that major line. Dependents use
-`version: release-<MAJOR>` as a dependency ceiling. A minimum dependency
-version cannot be expressed in a role dependency; document one in the
-dependent role's README when it matters.
+`version: release-<MAJOR>` as a dependency ceiling and keep using that old
+branch when the role advances to a later major. A minimum dependency version
+cannot be expressed in a role dependency; document one in the dependent
+role's README when it matters.
 
 The ludus-roles source pins a role only to a commit that carries exactly one
 bare `MAJOR.MINOR.PATCH` tag. A changed pin must carry a greater version than
@@ -185,6 +186,10 @@ internal variables prefixed with `_` are not listed.
 
 Nested sub-options are written only when a nested value is required in a range
 configuration or in `defaults/main.yml`.
+
+Options that name a path on the managed host use `type: str`. Do not use
+`type: path`, because Ansible expands `~` and environment variables during
+validation on the controller before role tasks see the value.
 
 `defaults/main.yml` and `meta/argument_specs.yml` contain the same option names
 and default values. An always-required input has `required: true` and no
