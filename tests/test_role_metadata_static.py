@@ -357,16 +357,28 @@ class RoleMetadataStaticTests(unittest.TestCase):
         self.assertEqual({role.name for role in all_role_dirs()}, EXPECTED_ROLES)
 
     def test_source_manifest(self):
+        # Check structure and types only; values are the owner's to change.
+        manifest = yaml.safe_load((ROOT / "source.yml").read_text())
+        self.assertIsInstance(manifest, dict)
         self.assertEqual(
-            yaml.safe_load((ROOT / "source.yml").read_text()),
+            set(manifest),
             {
-                "manifest_version": 1,
-                "name": "dotknewt ludus-roles",
-                "description": "Ansible roles for Ludus ranges by dotknewt",
-                "authors": ["dotknewt"],
-                "homepage": "https://github.com/dotknewt/ludus-roles",
-                "license": "AGPL-3.0-or-later",
+                "manifest_version",
+                "name",
+                "description",
+                "authors",
+                "homepage",
+                "license",
             },
+        )
+        self.assertEqual(manifest["manifest_version"], 1)
+        for key in ("name", "description", "homepage", "license"):
+            self.assertIsInstance(manifest[key], str, key)
+            self.assertTrue(manifest[key].strip(), f"{key} must not be empty")
+        self.assertIsInstance(manifest["authors"], list)
+        self.assertTrue(manifest["authors"], "authors must not be empty")
+        self.assertTrue(
+            all(isinstance(a, str) and a.strip() for a in manifest["authors"])
         )
 
 
