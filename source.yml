@@ -1,6 +1,6 @@
 manifest_version: 1
-name: dotknewt ludus-roles
-description: Ansible roles for Ludus ranges by dotknewt
+name: "Ludus Role Source - dotknewt"
+description: Roles for dotknewt/awesome-ludus
 authors:
   - dotknewt
 homepage: https://github.com/dotknewt/ludus-roles
