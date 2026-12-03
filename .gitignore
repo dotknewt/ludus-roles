@@ -3,3 +3,4 @@ __pycache__/
 .tmp/
 .ansible/
 .venv/
+.ruff_cache/
