@@ -150,6 +150,32 @@ class RoleReadmeRenderTests(unittest.TestCase):
             self.assertNotIn("version:", without_version)
             self.assertNotIn("None", block)
 
+    def test_render_rejects_empty_dependency_version(self):
+        for version in ("", "  \t"):
+            with (
+                self.subTest(version=repr(version)),
+                tempfile.TemporaryDirectory() as temporary,
+            ):
+                role = self._write_role(
+                    Path(temporary) / "role",
+                    role_name="ludus_dependency",
+                    dependencies=[
+                        {
+                            "name": "dotknewt.dep",
+                            "src": "https://example.invalid/dep",
+                            "version": version,
+                        }
+                    ],
+                    options={},
+                )
+
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "ludus_dependency: dependency dotknewt.dep version "
+                    "must be a non-empty string",
+                ):
+                    render_block(role)
+
     def test_render_new_style_uses_role_name_for_repository(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory_name = "unrelated-directory"

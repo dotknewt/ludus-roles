@@ -254,7 +254,13 @@ def _validate_metadata(
             raise ValueError(f"{role_name}: dependency {name} is missing src")
         _metadata_text(role_name, source, f"dependency {name} src")
         if dependency_version is not None:
-            _metadata_text(role_name, dependency_version, f"dependency {name} version")
+            dependency_version = _metadata_text(
+                role_name, dependency_version, f"dependency {name} version"
+            )
+            if not dependency_version.strip():
+                raise ValueError(
+                    f"{role_name}: dependency {name} version must be a non-empty string"
+                )
 
     collections = role_meta(role).get("collections") or []
     if not isinstance(collections, list):

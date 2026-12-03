@@ -38,6 +38,25 @@ class RolePinTests(unittest.TestCase):
                 {"example": "uninitialized"},
             )
 
+    def test_declared_role_missing_from_tree_is_reported(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, origin, pushed = self._make_role_with_origin(root, "target")
+            repo = self._make_parent_with_role(
+                root / "repo", source, origin, pushed, "target"
+            )
+            shutil.rmtree(repo / "ansible" / "roles" / "target")
+            self._git(repo, "update-index", "--force-remove", "ansible/roles/target")
+            self._commit(repo, "remove target from tree")
+
+            self.assertEqual(
+                pin_violations(repo),
+                (
+                    ["target: declared in .gitmodules but not present in the tree"],
+                    [],
+                ),
+            )
+
     def test_pin_on_origin_main_passes(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -59,7 +78,14 @@ class RolePinTests(unittest.TestCase):
             )
             self.assertEqual(
                 pin_violations(repo),
-                ([f"example: pin {local_only[:7]} is not on origin/main"], []),
+                (
+                    [
+                        "example: pin "
+                        f"{local_only[:7]} is not on origin/main; fetch the role "
+                        "if origin/main is stale"
+                    ],
+                    [],
+                ),
             )
 
     def test_fully_qualified_remote_ref_detects_local_only_pin(self):
@@ -80,7 +106,14 @@ class RolePinTests(unittest.TestCase):
             )
             self.assertEqual(
                 pin_violations(repo),
-                ([f"example: pin {local_only[:7]} is not on origin/main"], []),
+                (
+                    [
+                        "example: pin "
+                        f"{local_only[:7]} is not on origin/main; fetch the role "
+                        "if origin/main is stale"
+                    ],
+                    [],
+                ),
             )
 
     def test_missing_origin_main_is_skipped_with_reason(self):
@@ -108,7 +141,37 @@ class RolePinTests(unittest.TestCase):
             repo = self._make_parent_with_role(
                 root / "repo", source, origin, pushed, "example"
             )
+            self._write(source / "README", "newer\n")
+            self._commit(source, "newer")
+            advanced = self._head(source)
+            self._git(source, "push", "-q", "origin", "main")
+            role = repo / "ansible" / "roles" / "example"
+            self._git(role, "fetch", "-q", "origin", "main")
+            self.assertNotEqual(advanced, pushed)
             self.assertEqual(pin_violations(repo), ([], []))
+
+    def test_missing_pin_object_reports_git_error(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, origin, pushed = self._make_role_with_origin(root, "example")
+            repo = self._make_parent_with_role(
+                root / "repo", source, origin, pushed, "example"
+            )
+            missing = "1" * 40
+            self._git(
+                repo,
+                "update-index",
+                "--cacheinfo",
+                f"160000,{missing},ansible/roles/example",
+            )
+            self._git(repo, "commit", "-qm", "use missing pin")
+
+            violations, skipped = pin_violations(repo)
+
+            self.assertEqual(skipped, [])
+            self.assertEqual(len(violations), 1)
+            self.assertIn("example: ", violations[0])
+            self.assertIn("fatal:", violations[0])
 
     def test_branch_pins(self):
         require_initialized_roles()

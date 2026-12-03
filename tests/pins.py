@@ -26,10 +26,14 @@ def _run(repo: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def _tree_entries(
-    repo: Path, revision: str, roles_dir: str
+    repo: Path, revision: str, roles_dir: str, *, error_on_failure: bool = False
 ) -> dict[str, tuple[str, str]]:
     result = _run(repo, "ls-tree", "-z", f"{revision}:{roles_dir}")
     if result.returncode:
+        detail = (result.stderr or result.stdout or "").strip()
+        detail = next(iter(detail.splitlines()), "git ls-tree failed")
+        if error_on_failure:
+            raise RuntimeError(f"git ls-tree failed: {detail}")
         return {}
     entries = {}
     for line in result.stdout.split("\0"):
@@ -95,7 +99,23 @@ def pin_violations(
     """Return role pins outside origin/main and checks that could not run."""
     violations = []
     skipped = []
-    entries = _tree_entries(repo, "HEAD", roles_dir)
+    declared = _declared_paths(repo, roles_dir)
+    try:
+        entries = _tree_entries(repo, "HEAD", roles_dir, error_on_failure=True)
+    except RuntimeError:
+        if not declared:
+            raise
+        return [
+            f"{role_name}: declared in .gitmodules but not present in the tree"
+            for role_name in sorted(declared)
+        ], skipped
+    gitlinks = {
+        role_name for role_name, (mode, _commit) in entries.items() if mode == "160000"
+    }
+    for role_name in sorted(set(declared) - gitlinks):
+        violations.append(
+            f"{role_name}: declared in .gitmodules but not present in the tree"
+        )
     for role_name, (mode, commit) in sorted(entries.items()):
         if mode != "160000":
             continue
@@ -121,6 +141,13 @@ def pin_violations(
             commit,
             reference,
         )
-        if contains.returncode:
-            violations.append(f"{role_name}: pin {commit[:7]} is not on origin/main")
+        if contains.returncode == 1:
+            violations.append(
+                f"{role_name}: pin {commit[:7]} is not on origin/main; "
+                "fetch the role if origin/main is stale"
+            )
+        elif contains.returncode:
+            detail = (contains.stderr or contains.stdout or "").strip()
+            detail = next(iter(detail.splitlines()), "git merge-base failed")
+            violations.append(f"{role_name}: git merge-base failed: {detail}")
     return violations, skipped
