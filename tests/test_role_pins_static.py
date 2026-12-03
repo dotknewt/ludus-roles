@@ -62,6 +62,27 @@ class RolePinTests(unittest.TestCase):
                 ([f"example: pin {local_only[:7]} is not on origin/main"], []),
             )
 
+    def test_fully_qualified_remote_ref_detects_local_only_pin(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, origin, pushed = self._make_role_with_origin(root, "example")
+            self._write(source / "README", "local only\n")
+            self._commit(source, "local only")
+            local_only = self._head(source)
+            repo = self._make_parent_with_role(
+                root / "repo", source, origin, pushed, "example"
+            )
+            self._git(
+                repo / "ansible" / "roles" / "example",
+                "tag",
+                "origin/main",
+                local_only,
+            )
+            self.assertEqual(
+                pin_violations(repo),
+                ([f"example: pin {local_only[:7]} is not on origin/main"], []),
+            )
+
     def test_missing_origin_main_is_skipped_with_reason(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

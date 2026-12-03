@@ -365,7 +365,6 @@ class RoleLibraryTests(unittest.TestCase):
                     "dotknewt.one": {
                         "kind": "dependency",
                         "src": None,
-                        "version": None,
                     },
                     "dotknewt.two": {
                         "kind": "dependency",
@@ -418,6 +417,11 @@ class RoleLibraryTests(unittest.TestCase):
             (
                 {},
                 [{"name": "dotknewt.bad", "version": 1}],
+                "version",
+            ),
+            (
+                {},
+                [{"name": "dotknewt.bad", "version": None}],
                 "version",
             ),
         ]

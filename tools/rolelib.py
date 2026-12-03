@@ -35,6 +35,7 @@ WINDOWS_CLIENTS = {
     "2025": "Windows 11",
 }
 ROLE_NAME_PATTERN = re.compile(r"^ludus_[a-z0-9]+(_[a-z0-9]+)*$")
+_MISSING = object()
 
 _MODULE_KEY_PATTERN = re.compile(
     r"^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$"
@@ -257,22 +258,24 @@ def declared_role_requirements(role: Path) -> dict[str, dict]:
     ) -> None:
         if name in requirements:
             raise ValueError(f"{source_path}: duplicate role requirement {name!r}")
-        requirements[name] = {
+        requirement = {
             "kind": kind,
             "src": source,
-            "version": version,
         }
+        if version is not _MISSING:
+            requirement["version"] = version
+        requirements[name] = requirement
 
-    def optional_string(entry: dict, key: str, source_path: Path):
+    def optional_string(entry: dict, key: str, source_path: Path, missing=None):
         if key in entry and not isinstance(entry[key], str):
             raise ValueError(f"{source_path}: {key} must be a string")
-        return entry.get(key)
+        return entry.get(key, missing)
 
     for dependency in dependencies:
         if isinstance(dependency, str):
             name = dependency
             source = None
-            version = None
+            version = _MISSING
         elif isinstance(dependency, dict):
             if "role" in dependency:
                 name = dependency["role"]
@@ -281,7 +284,9 @@ def declared_role_requirements(role: Path) -> dict[str, dict]:
             else:
                 raise ValueError(f"{meta_path}: dependency has no role or name")
             source = optional_string(dependency, "src", meta_path)
-            version = optional_string(dependency, "version", meta_path)
+            version = optional_string(
+                dependency, "version", meta_path, missing=_MISSING
+            )
         else:
             raise ValueError(f"{meta_path}: dependency must be a string or mapping")
         if not isinstance(name, str):
@@ -303,7 +308,7 @@ def declared_role_requirements(role: Path) -> dict[str, dict]:
         if not isinstance(name, str):
             raise ValueError(f"{requirement_path}: requirement name must be a string")
         source = optional_string(entry, "src", requirement_path)
-        version = optional_string(entry, "version", requirement_path)
+        version = optional_string(entry, "version", requirement_path, missing=_MISSING)
         add_requirement(name, "requirement", source, version, requirement_path)
     return requirements
 

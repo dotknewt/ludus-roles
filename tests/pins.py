@@ -119,7 +119,7 @@ def pin_violations(
             "merge-base",
             "--is-ancestor",
             commit,
-            "origin/main",
+            reference,
         )
         if contains.returncode:
             violations.append(f"{role_name}: pin {commit[:7]} is not on origin/main")

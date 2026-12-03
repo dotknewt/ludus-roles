@@ -1,3 +1,5 @@
+from pathlib import Path
+import tempfile
 import unittest
 
 import yaml
@@ -139,6 +141,18 @@ class DependencyRuleUnitTests(unittest.TestCase):
                 declared_entries_problems({"dotknewt.ludus_docker": entry}),
                 expected,
             )
+        self.assertEqual(
+            declared_entries_problems(
+                {
+                    "dotknewt.ludus_docker": {
+                        "kind": "requirement",
+                        "src": repository_url("ludus_docker"),
+                        "version": None,
+                    }
+                }
+            ),
+            ["dotknewt.ludus_docker: version must be a non-empty string"],
+        )
 
     def test_unused_requirements_rule_accepts_and_rejects_data(self):
         declared = {
@@ -180,6 +194,20 @@ class DependencyRuleUnitTests(unittest.TestCase):
             ]
         )
         self.assertEqual(len(problems), 1)
+
+    def test_versionless_requirement_is_valid_after_parsing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            role = Path(temporary) / "role"
+            (role / "meta").mkdir(parents=True)
+            (role / "meta" / "main.yml").write_text(
+                "galaxy_info:\n  role_name: role\ndependencies: []\n"
+            )
+            (role / "meta" / "requirements.yml").write_text(
+                "- name: dotknewt.example\n  src: https://github.com/dotknewt/example\n"
+            )
+            declared = declared_role_requirements(role)
+            self.assertNotIn("version", declared["dotknewt.example"])
+            self.assertEqual(declared_entries_problems(declared), [])
 
 
 class RoleDependenciesStaticTests(unittest.TestCase):
