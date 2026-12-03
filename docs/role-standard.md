@@ -18,10 +18,11 @@ The repository URL is `https://github.com/dotknewt/<repository>`, without a
 
 ## Versions and repositories
 
-Each role is its own repository starting with one import commit and no copied
-history and no `meta/version.yml`; the ludus-roles source pins one commit of
-each role, and that commit must be on the role's pushed `main` (the general
-tests enforce this); Ludus 2.3.11 is the minimum supported Ludus version.
+Each role is its own repository.
+The ludus-roles source pins one commit of each role.
+That commit must be on the role's pushed `main`; the general tests enforce this.
+
+Ludus 2.3.11 is the minimum supported Ludus version.
 
 ## Role metadata
 
@@ -238,7 +239,10 @@ Pytest and Ansible suites remain per role.
 ## Changing a role
 
 1. Commit and push the change to the role's `main`.
-2. In ludus-roles, check the role out at that commit, run `git add ansible/roles/<role>`, and commit. Do this when the change should reach users of the ludus-roles source; a docs-only change may skip it and the pin catches up with the next change.
+2. In ludus-roles, check the role out at that commit, run
+   `git add ansible/roles/<role>`, and commit. Do this when the change should
+   reach users of the ludus-roles source; a docs-only change may skip it and
+   the pin catches up with the next change.
 
 When metadata or argument specs change, regenerate the README block with
 `tools/role_readme.py --write <role directory>`.

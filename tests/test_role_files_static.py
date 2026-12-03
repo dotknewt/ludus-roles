@@ -238,7 +238,6 @@ class RoleFileStaticTests(unittest.TestCase):
                     actual.startswith(required),
                     f"{role}: .gitignore does not start with the required standard block",
                 )
-                self.assertFalse((role / "meta" / "version.yml").exists())
 
     def test_syntax_playbook_exists(self):
         for role in role_dirs():
