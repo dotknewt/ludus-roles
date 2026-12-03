@@ -18,22 +18,10 @@ The repository URL is `https://github.com/dotknewt/<repository>`, without a
 
 ## Versions and repositories
 
-The role repository starts with one import commit. It has no copied history
-from the source and no `meta/version.yml`. The version is an annotated,
-unsigned tag in bare `MAJOR.MINOR.PATCH` form, without a leading `v`.
-
-A role that other roles depend on keeps a `release-<MAJOR>` branch. That branch
-is fast-forwarded for every release in that major line. Dependents use
-`version: release-<MAJOR>` as a dependency ceiling and keep using that old
-branch when the role advances to a later major. A minimum dependency version
-cannot be expressed in a role dependency; document one in the dependent
-role's README when it matters.
-
-The ludus-roles source pins a role only to a commit that carries exactly one
-bare `MAJOR.MINOR.PATCH` tag. A changed pin must carry a greater version than
-the pin on `main`. The general tests enforce both rules.
-
-Ludus 2.3.11 is the minimum supported Ludus version.
+Each role is its own repository starting with one import commit and no copied
+history and no `meta/version.yml`; the ludus-roles source pins one commit of
+each role, and that commit must be on the role's pushed `main` (the general
+tests enforce this); Ludus 2.3.11 is the minimum supported Ludus version.
 
 ## Role metadata
 
@@ -112,13 +100,13 @@ is recorded in the adjacent `.source` file.
 ## Dependencies
 
 Every role another role needs is listed in the caller's
-`meta/requirements.yml`. The entry is a mapping with exactly `name`, `src`, and
-`version`:
+`meta/requirements.yml`. The entry is a mapping with `name` and `src`, and
+optionally `version` (any git ref; omit it to follow the dependency's default
+branch):
 
 ```yaml
 - name: dotknewt.example_role
   src: https://github.com/dotknewt/example_role
-  version: release-1
 ```
 
 Do not put role entries in `dependencies` in `meta/main.yml`. A dependency
@@ -142,7 +130,7 @@ dependencies: []
 
 The general checks require every included `dotknewt.*` role to be declared in
 `meta/requirements.yml`, and every declared `dotknewt.*` requirement to be
-included. Requirements use the repository URL and a `release-<MAJOR>` version.
+included. Requirements use the repository URL.
 
 ## Input specifications
 
@@ -182,8 +170,8 @@ Every role README has these sections, in this order:
 1. Title and the one-sentence description from `meta/main.yml`.
 2. **Platforms**: the metadata platforms plus Windows 10, Windows 11, and
    Kali where applicable.
-3. **Install**: the role's `requirements.yml` entry with `name`, `src`, and
-   `version`, its declared role requirements, and its required collections.
+3. **Install**: the role's `requirements.yml` entry with `name` and `src`, its
+   declared role requirements, and its required collections.
 4. **Range Config**: a `roles:` block and one `role_vars:` block listing every
    option with its default. Add `# required` after every required option. Do
    not use a `global_role_vars` block; shared Splunk inputs are under
@@ -247,25 +235,10 @@ the role root with no arguments. The ludus-roles source documents a second
 command that runs every role's static tests across the checked-out roles.
 Pytest and Ansible suites remain per role.
 
-## Release procedure
+## Changing a role
 
-In the role repository, make the change. From a ludus-roles checkout,
-re-render the README for the new version:
+1. Commit and push the change to the role's `main`.
+2. In ludus-roles, check the role out at that commit, run `git add ansible/roles/<role>`, and commit. Do this when the change should reach users of the ludus-roles source; a docs-only change may skip it and the pin catches up with the next change.
 
-```text
-tools/role_readme.py --write --version <new version> <role directory>
-```
-
-Then:
-
-1. Commit the change in the role repository.
-2. Tag that commit with the bare version as an annotated tag.
-3. If the role has a `release-<MAJOR>` branch, fast-forward it to the tag.
-4. Push the branch or branches and the tag.
-5. In ludus-roles, move the submodule pin to the tagged commit and commit that
-   pin change.
-
-For a new major version of a role that has a `release-<MAJOR>` branch (a role
-that others depend on), create `release-<NEW MAJOR>` at the tag. Dependents
-keep working on the old branch and move their `version:` to the new branch in
-their own release when the new major has been verified.
+When metadata or argument specs change, regenerate the README block with
+`tools/role_readme.py --write <role directory>`.

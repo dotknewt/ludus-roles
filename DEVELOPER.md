@@ -23,7 +23,7 @@ Role-specific test suites live in each role's `tests/` directory.
 ## Role standard
 
 [docs/role-standard.md](docs/role-standard.md) defines the role layout, the
-README sections, the version rules and the release procedure.
+README sections and how to change a role.
 
 ## Documentation
 

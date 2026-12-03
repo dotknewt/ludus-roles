@@ -57,7 +57,6 @@ ansible.builtin and ansible.legacy.
 roles:
   - name: dotknewt.ludus_splunk_forwarder
     src: https://github.com/dotknewt/ludus_splunk_forwarder
-    version: 1.1.0
 ```
 
 Roles that a role requires are fetched automatically from its
@@ -65,8 +64,8 @@ Roles that a role requires are fetched automatically from its
 
 ## Versions
 
-Each role's version is the git tag in its own repository. This source pins every
-role to a tagged commit.
+This source pins one commit of each role. Roles carry no required tags; follow a
+role's main branch or pin a commit.
 
 ## Development
 
