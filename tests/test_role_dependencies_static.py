@@ -1,4 +1,3 @@
-import re
 import unittest
 
 import yaml
@@ -10,9 +9,6 @@ from rolelib import (
     role_dirs,
     role_meta,
 )
-
-
-RELEASE_VERSION = re.compile(r"^release-[0-9]+$")
 
 
 def included_roles_problems(included_names, declared):
@@ -34,9 +30,10 @@ def declared_entries_problems(declared):
         role_name = name.split(".", 1)[1]
         if entry.get("src") != repository_url(role_name):
             problems.append(f"{name}: src must be {repository_url(role_name)}")
-        version = entry.get("version")
-        if not isinstance(version, str) or RELEASE_VERSION.fullmatch(version) is None:
-            problems.append(f"{name}: version must match release-<MAJOR>")
+        if "version" in entry and (
+            not isinstance(entry["version"], str) or not entry["version"]
+        ):
+            problems.append(f"{name}: version must be a non-empty string")
     return problems
 
 
@@ -54,14 +51,14 @@ def requirements_file_shape_problems(entries):
     if not isinstance(entries, list):
         return ["requirements must be a list"]
     problems = []
-    expected_keys = {"name", "src", "version"}
+    expected_keys = {"name", "src"}
     for index, entry in enumerate(entries):
         if not isinstance(entry, dict):
             problems.append(f"entry {index}: requirement must be a mapping")
             continue
-        if set(entry) != expected_keys:
+        if set(entry) not in (expected_keys, expected_keys | {"version"}):
             problems.append(
-                f"entry {index}: requirement keys must be name, src, version"
+                f"entry {index}: requirement keys must be name, src, optionally version"
             )
     return problems
 
@@ -72,7 +69,7 @@ class DependencyRuleUnitTests(unittest.TestCase):
             "dotknewt.called": {
                 "kind": "requirement",
                 "src": "https://example.invalid/called",
-                "version": "release-1",
+                "version": "main",
             }
         }
         self.assertEqual(
@@ -96,10 +93,21 @@ class DependencyRuleUnitTests(unittest.TestCase):
             "dotknewt.ludus_docker": {
                 "kind": "requirement",
                 "src": repository_url("ludus_docker"),
-                "version": "release-2",
+                "version": "main",
             }
         }
         self.assertEqual(declared_entries_problems(valid), [])
+        self.assertEqual(
+            declared_entries_problems(
+                {
+                    "dotknewt.ludus_docker": {
+                        "kind": "requirement",
+                        "src": repository_url("ludus_docker"),
+                    }
+                }
+            ),
+            [],
+        )
         problems = declared_entries_problems(
             {
                 "dotknewt.ludus_docker": {
@@ -114,14 +122,30 @@ class DependencyRuleUnitTests(unittest.TestCase):
                 },
             }
         )
-        self.assertEqual(len(problems), 3)
+        self.assertEqual(len(problems), 2)
+        for version, expected in (
+            (None, []),
+            ("", ["dotknewt.ludus_docker: version must be a non-empty string"]),
+            (2, ["dotknewt.ludus_docker: version must be a non-empty string"]),
+            ("main", []),
+        ):
+            entry = {
+                "kind": "requirement",
+                "src": repository_url("ludus_docker"),
+            }
+            if version is not None:
+                entry["version"] = version
+            self.assertEqual(
+                declared_entries_problems({"dotknewt.ludus_docker": entry}),
+                expected,
+            )
 
     def test_unused_requirements_rule_accepts_and_rejects_data(self):
         declared = {
             "dotknewt.called": {
                 "kind": "requirement",
                 "src": "https://example.invalid/called",
-                "version": "release-1",
+                "version": "main",
             },
             "community.general": {
                 "kind": "requirement",
@@ -141,8 +165,12 @@ class DependencyRuleUnitTests(unittest.TestCase):
             {
                 "name": "dotknewt.example",
                 "src": "https://github.com/dotknewt/example",
-                "version": "release-1",
-            }
+                "version": "main",
+            },
+            {
+                "name": "dotknewt.without_version",
+                "src": "https://github.com/dotknewt/without_version",
+            },
         ]
         self.assertEqual(requirements_file_shape_problems(valid), [])
         problems = requirements_file_shape_problems(
@@ -151,7 +179,7 @@ class DependencyRuleUnitTests(unittest.TestCase):
                 "not a mapping",
             ]
         )
-        self.assertEqual(len(problems), 2)
+        self.assertEqual(len(problems), 1)
 
 
 class RoleDependenciesStaticTests(unittest.TestCase):

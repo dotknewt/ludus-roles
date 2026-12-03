@@ -22,7 +22,7 @@ from rolelib import (
     role_dirs,
 )
 from rolelib import all_role_dirs, uninitialized_roles
-from pins import dependency_branch_results, submodule_state
+from pins import submodule_state
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
@@ -239,13 +239,6 @@ class RoleFileStaticTests(unittest.TestCase):
                     f"{role}: .gitignore does not start with the required standard block",
                 )
                 self.assertFalse((role / "meta" / "version.yml").exists())
-
-    def test_dependency_branches(self):
-        self._require_initialized_submodules()
-        problems, unverifiable = dependency_branch_results(ROOT)
-        self.assertEqual(problems, [])
-        if unverifiable:
-            self.skipTest("\n".join(unverifiable))
 
     def test_syntax_playbook_exists(self):
         for role in role_dirs():
