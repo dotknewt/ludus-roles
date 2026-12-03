@@ -1,0 +1,35 @@
+# Developing ludus-roles
+
+This repository pins each role as a git submodule under `ansible/roles/` and
+holds the tests and tools shared by all roles. A role's own code and README
+live in that role's repository.
+
+## Working copy
+
+Clone with `git clone --recurse-submodules`, or run
+`git submodule update --init --recursive` afterwards. Set up the environment per
+[instructions/dev-tools.instructions.md](instructions/dev-tools.instructions.md).
+
+## Checks
+
+```text
+.venv/bin/python -m unittest discover -s tests
+.venv/bin/python tools/role_readme.py --check
+.venv/bin/python tools/run_role_static_tests.py
+```
+
+Role-specific test suites live in each role's `tests/` directory.
+
+## Role standard
+
+[docs/role-standard.md](docs/role-standard.md) defines the role layout, the
+README sections, the version rules and the release procedure.
+
+## Documentation
+
+Each role's README is linked from the role table in the root
+[README](README.md); update the table when a role is added, renamed or
+removed. Put everything a user must know to use a role correctly in that
+role's README, even when another repository owns the detail; state the
+required steps there and link to the owner for reference material. Notes for
+people changing a role go in a `DEVELOPER.md` in the role's repository.
