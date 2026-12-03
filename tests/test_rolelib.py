@@ -20,7 +20,6 @@ import run_role_static_tests
 from rolelib import (
     FUNCTION_TAGS,
     GITHUB_BASE,
-    LEGACY_REPOSITORIES,
     OS_TAGS,
     ROLE_NAME_PATTERN,
     WINDOWS_CLIENTS,
@@ -40,23 +39,23 @@ from rolelib import (
 )
 
 README_COLLECTIONS = {
-    "atomic_red_team": ["ansible.windows"],
-    "linux_gitlab_ce": ["community.general"],
-    "linux_gitlab_runner": [],
-    "linux_install_docker": [],
-    "linux_k3s_bootstrap": [],
-    "linux_logging": [],
-    "linux_splunk_server": ["community.general"],
+    "ludus_atomic_red_team": ["ansible.windows"],
+    "ludus_gitlab_ce": ["community.general"],
+    "ludus_gitlab_runner": [],
+    "ludus_docker": [],
+    "ludus_k3s_bootstrap": [],
+    "ludus_logging_linux": [],
+    "ludus_splunk_server": ["community.general"],
     "ludus_bridge_promisq": [],
-    "ludus_install_malcolm": ["ansible.posix", "community.crypto"],
-    "ludus_install_minikube": [],
-    "ludus_install_remnux": [],
-    "ludus_install_sysmon": ["ansible.windows", "community.windows"],
+    "ludus_malcolm": ["ansible.posix", "community.crypto"],
+    "ludus_minikube": [],
+    "ludus_remnux": [],
+    "ludus_sysmon": ["ansible.windows", "community.windows"],
     "ludus_rearm_windows": ["ansible.windows"],
-    "splunk_container_logs": ["kubernetes.core"],
-    "splunk_forwarder": ["ansible.windows"],
-    "windows_logging_policy": ["ansible.windows"],
-    "windows_sysinternals": ["ansible.windows", "community.windows"],
+    "ludus_splunk_container_logs": ["kubernetes.core"],
+    "ludus_splunk_forwarder": ["ansible.windows"],
+    "ludus_logging_gpo": ["ansible.windows"],
+    "ludus_sysinternals": ["ansible.windows", "community.windows"],
 }
 
 
@@ -159,37 +158,9 @@ class RoleLibraryTests(unittest.TestCase):
         self.assertTrue(ROLE_NAME_PATTERN.fullmatch("ludus_new_thing"))
         self.assertIsNone(ROLE_NAME_PATTERN.fullmatch("ludus-NewThing"))
 
-    def test_legacy_repositories_are_distinct(self):
-        self.assertEqual(
-            set(LEGACY_REPOSITORIES),
-            {role.name for role in all_role_dirs()},
-        )
-        self.assertEqual(
-            LEGACY_REPOSITORIES,
-            {
-                "atomic_red_team": "ludus_atomic_red_team",
-                "linux_gitlab_ce": "ludus_gitlab_ce",
-                "linux_gitlab_runner": "ludus_gitlab_runner",
-                "linux_install_docker": "ludus_docker",
-                "linux_k3s_bootstrap": "ludus_k3s_bootstrap",
-                "linux_logging": "ludus_logging_linux",
-                "linux_splunk_server": "ludus_splunk_server",
-                "ludus_bridge_promisq": "ludus_bridge_promisq",
-                "ludus_install_malcolm": "ludus_malcolm",
-                "ludus_install_minikube": "ludus_minikube",
-                "ludus_install_remnux": "ludus_remnux",
-                "ludus_install_sysmon": "ludus_sysmon",
-                "ludus_rearm_windows": "ludus_rearm_windows",
-                "splunk_container_logs": "ludus_splunk_container_logs",
-                "splunk_forwarder": "ludus_splunk_forwarder",
-                "windows_logging_policy": "ludus_logging_gpo",
-                "windows_sysinternals": "ludus_sysinternals",
-            },
-        )
-
     def test_repository_names_and_urls(self):
         self.assertEqual(
-            repository_url("linux_install_docker"),
+            repository_url("ludus_docker"),
             "https://github.com/dotknewt/ludus_docker",
         )
         self.assertEqual(repository_name("ludus_new_thing"), "ludus_new_thing")
@@ -207,7 +178,7 @@ class RoleLibraryTests(unittest.TestCase):
             (role / "tasks" / "main.yml").write_text(
                 "- name: Include a role\n"
                 "  ansible.builtin.include_role:\n"
-                "    name: dotknewt.linux_install_docker\n"
+                "    name: dotknewt.ludus_docker\n"
             )
             (role / "handlers" / "main.yml").write_text(
                 "- name: Include another role\n"
@@ -216,7 +187,7 @@ class RoleLibraryTests(unittest.TestCase):
             )
             self.assertEqual(
                 included_role_names(role),
-                {"dotknewt.linux_install_docker", "dotknewt.handler_role"},
+                {"dotknewt.ludus_docker", "dotknewt.handler_role"},
             )
 
     def test_role_filter(self):
@@ -224,13 +195,13 @@ class RoleLibraryTests(unittest.TestCase):
             root = Path(temporary)
             roles = root / "ansible" / "roles"
             roles.mkdir(parents=True)
-            (roles / "atomic_red_team").mkdir()
+            (roles / "ludus_atomic_red_team").mkdir()
             (roles / "other_role").mkdir()
             old_value = os.environ.get("LUDUS_ROLES_ONLY")
             try:
-                os.environ["LUDUS_ROLES_ONLY"] = "atomic_red_team"
+                os.environ["LUDUS_ROLES_ONLY"] = "ludus_atomic_red_team"
                 with mock.patch.dict(role_dirs.__globals__, {"ROOT": root}):
-                    self.assertEqual(role_dirs(), [roles / "atomic_red_team"])
+                    self.assertEqual(role_dirs(), [roles / "ludus_atomic_red_team"])
             finally:
                 if old_value is None:
                     os.environ.pop("LUDUS_ROLES_ONLY", None)
@@ -242,15 +213,20 @@ class RoleLibraryTests(unittest.TestCase):
             root = Path(temporary)
             roles = root / "ansible" / "roles"
             roles.mkdir(parents=True)
-            (roles / "atomic_red_team").mkdir()
-            (roles / "linux_logging").mkdir()
+            (roles / "ludus_atomic_red_team").mkdir()
+            (roles / "ludus_logging_linux").mkdir()
             old_value = os.environ.get("LUDUS_ROLES_ONLY")
             try:
-                os.environ["LUDUS_ROLES_ONLY"] = " linux_logging, atomic_red_team "
+                os.environ["LUDUS_ROLES_ONLY"] = (
+                    " ludus_logging_linux, ludus_atomic_red_team "
+                )
                 with mock.patch.dict(role_dirs.__globals__, {"ROOT": root}):
                     self.assertEqual(
                         role_dirs(),
-                        [roles / "atomic_red_team", roles / "linux_logging"],
+                        [
+                            roles / "ludus_atomic_red_team",
+                            roles / "ludus_logging_linux",
+                        ],
                     )
             finally:
                 if old_value is None:
@@ -263,10 +239,10 @@ class RoleLibraryTests(unittest.TestCase):
             root = Path(temporary)
             roles = root / "ansible" / "roles"
             roles.mkdir(parents=True)
-            (roles / "atomic_red_team").mkdir()
+            (roles / "ludus_atomic_red_team").mkdir()
             old_value = os.environ.get("LUDUS_ROLES_ONLY")
             try:
-                os.environ["LUDUS_ROLES_ONLY"] = "atomic_red_team,not_a_role"
+                os.environ["LUDUS_ROLES_ONLY"] = "ludus_atomic_red_team,not_a_role"
                 with mock.patch.dict(role_dirs.__globals__, {"ROOT": root}):
                     with self.assertRaisesRegex(ValueError, "not_a_role"):
                         role_dirs()

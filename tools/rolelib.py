@@ -35,25 +35,6 @@ WINDOWS_CLIENTS = {
     "2022": "Windows 10",
     "2025": "Windows 11",
 }
-LEGACY_REPOSITORIES = {
-    "atomic_red_team": "ludus_atomic_red_team",
-    "linux_gitlab_ce": "ludus_gitlab_ce",
-    "linux_gitlab_runner": "ludus_gitlab_runner",
-    "linux_install_docker": "ludus_docker",
-    "linux_k3s_bootstrap": "ludus_k3s_bootstrap",
-    "linux_logging": "ludus_logging_linux",
-    "linux_splunk_server": "ludus_splunk_server",
-    "ludus_bridge_promisq": "ludus_bridge_promisq",
-    "ludus_install_malcolm": "ludus_malcolm",
-    "ludus_install_minikube": "ludus_minikube",
-    "ludus_install_remnux": "ludus_remnux",
-    "ludus_install_sysmon": "ludus_sysmon",
-    "ludus_rearm_windows": "ludus_rearm_windows",
-    "splunk_container_logs": "ludus_splunk_container_logs",
-    "splunk_forwarder": "ludus_splunk_forwarder",
-    "windows_logging_policy": "ludus_logging_gpo",
-    "windows_sysinternals": "ludus_sysinternals",
-}
 ROLE_NAME_PATTERN = re.compile(r"^ludus_[a-z0-9]+(_[a-z0-9]+)*$")
 
 _SEMVER_PATTERN = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
@@ -227,7 +208,7 @@ def role_version(role: Path) -> str:
 
 
 def repository_name(role_name: str) -> str:
-    return LEGACY_REPOSITORIES.get(role_name, role_name)
+    return role_name
 
 
 def repository_url(role_name: str) -> str:
@@ -376,7 +357,6 @@ __all__ = [
     "FUNCTION_TAGS",
     "OS_TAGS",
     "WINDOWS_CLIENTS",
-    "LEGACY_REPOSITORIES",
     "ROLE_NAME_PATTERN",
     "role_dirs",
     "all_role_dirs",

@@ -1,9 +1,7 @@
 # Ludus role standard
 
-This standard applies to every new role in the ludus-roles source. The 17
-existing roles are the only legacy exceptions. They keep their role name,
-directory, installed identity, and variable names. Their repository names
-already follow the standard names listed in the legacy table below.
+This standard applies to every role in the ludus-roles source. The 17 existing
+roles were aligned with this standard in version 2.0.0.
 
 ## Naming
 
@@ -12,42 +10,11 @@ A new role name has the form `ludus_<name>`. It may end in `_windows` or
 counterpart for the other platform exists. The repository name, the directory
 under `ansible/roles/`, and `role_name` in `meta/main.yml` are the same string.
 
-For roles created after this standard, every variable is prefixed with the full
-role name, including a platform suffix when the name has one. The installed
-identity is `dotknewt.<role_name>`.
+Every variable is prefixed with the full role name, including a platform suffix
+when the name has one. The installed identity is `dotknewt.<role_name>`.
 
 The repository URL is `https://github.com/dotknewt/<repository>`, without a
 `.git` suffix.
-
-Legacy roles retain their existing variable names as well as their role name,
-directory, and installed identity. A legacy role may later be aligned by a
-rename inside its repository together with a major version bump. Its repository
-name already follows the standard and does not change.
-
-### Legacy repository names
-
-These 17 role/repository pairs are the only legacy exceptions to the naming
-rules:
-
-| Role name | Repository |
-| --- | --- |
-| `atomic_red_team` | `ludus_atomic_red_team` |
-| `linux_gitlab_ce` | `ludus_gitlab_ce` |
-| `linux_gitlab_runner` | `ludus_gitlab_runner` |
-| `linux_install_docker` | `ludus_docker` |
-| `linux_k3s_bootstrap` | `ludus_k3s_bootstrap` |
-| `linux_logging` | `ludus_logging_linux` |
-| `linux_splunk_server` | `ludus_splunk_server` |
-| `ludus_bridge_promisq` | `ludus_bridge_promisq` |
-| `ludus_install_malcolm` | `ludus_malcolm` |
-| `ludus_install_minikube` | `ludus_minikube` |
-| `ludus_install_remnux` | `ludus_remnux` |
-| `ludus_install_sysmon` | `ludus_sysmon` |
-| `ludus_rearm_windows` | `ludus_rearm_windows` |
-| `splunk_container_logs` | `ludus_splunk_container_logs` |
-| `splunk_forwarder` | `ludus_splunk_forwarder` |
-| `windows_logging_policy` | `ludus_logging_gpo` |
-| `windows_sysinternals` | `ludus_sysinternals` |
 
 ## Versions and repositories
 

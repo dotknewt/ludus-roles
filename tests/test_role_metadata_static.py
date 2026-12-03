@@ -20,23 +20,23 @@ from rolelib import (
 )
 
 EXPECTED_ROLES = {
-    "atomic_red_team",
-    "linux_gitlab_ce",
-    "linux_gitlab_runner",
-    "linux_install_docker",
-    "linux_k3s_bootstrap",
-    "linux_logging",
-    "linux_splunk_server",
+    "ludus_atomic_red_team",
+    "ludus_gitlab_ce",
+    "ludus_gitlab_runner",
+    "ludus_docker",
+    "ludus_k3s_bootstrap",
+    "ludus_logging_linux",
+    "ludus_splunk_server",
     "ludus_bridge_promisq",
-    "ludus_install_malcolm",
-    "ludus_install_minikube",
-    "ludus_install_remnux",
-    "ludus_install_sysmon",
+    "ludus_malcolm",
+    "ludus_minikube",
+    "ludus_remnux",
+    "ludus_sysmon",
     "ludus_rearm_windows",
-    "splunk_container_logs",
-    "splunk_forwarder",
-    "windows_logging_policy",
-    "windows_sysinternals",
+    "ludus_splunk_container_logs",
+    "ludus_splunk_forwarder",
+    "ludus_logging_gpo",
+    "ludus_sysinternals",
 }
 
 EXPECTED_GALAXY_INFO_KEYS = [

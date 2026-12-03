@@ -23,7 +23,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             role = self._write_role(
                 Path(temporary) / "unrelated-directory-name",
-                role_name="linux_install_docker",
+                role_name="ludus_docker",
                 platforms=[
                     {"name": "Windows", "versions": ["2019", "2025"]},
                     {"name": "Debian", "versions": ["bookworm"]},
@@ -71,12 +71,12 @@ class RoleReadmeRenderTests(unittest.TestCase):
 
             self.assertTrue(block.startswith(BEGIN + "\n"))
             self.assertTrue(block.endswith(END + "\n"))
-            self.assertIn("# linux_install_docker\n\nInstall a test role.\n", block)
+            self.assertIn("# ludus_docker\n\nInstall a test role.\n", block)
             self.assertIn(
                 "- Windows: 2019, 2025 (also Windows 10 and Windows 11)", block
             )
             self.assertIn("- Debian: bookworm", block)
-            self.assertIn("  - name: dotknewt.linux_install_docker", block)
+            self.assertIn("  - name: dotknewt.ludus_docker", block)
             self.assertIn("    src: https://github.com/dotknewt/ludus_docker", block)
             self.assertIn("    version: 1.2.3", block)
             self.assertLess(

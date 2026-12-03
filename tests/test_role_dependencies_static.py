@@ -93,16 +93,16 @@ class DependencyRuleUnitTests(unittest.TestCase):
 
     def test_declared_entries_rule_accepts_and_rejects_data(self):
         valid = {
-            "dotknewt.linux_install_docker": {
+            "dotknewt.ludus_docker": {
                 "kind": "requirement",
-                "src": repository_url("linux_install_docker"),
+                "src": repository_url("ludus_docker"),
                 "version": "release-2",
             }
         }
         self.assertEqual(declared_entries_problems(valid), [])
         problems = declared_entries_problems(
             {
-                "dotknewt.linux_install_docker": {
+                "dotknewt.ludus_docker": {
                     "kind": "dependency",
                     "src": "https://example.invalid/docker",
                     "version": "2.0.0",

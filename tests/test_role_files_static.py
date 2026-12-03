@@ -13,7 +13,6 @@ import yaml
 TESTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TESTS))
 from rolelib import (
-    LEGACY_REPOSITORIES,
     ROOT,
     ROLE_NAME_PATTERN,
     declared_submodules,
@@ -202,16 +201,9 @@ class RoleFileStaticTests(unittest.TestCase):
         self._require_initialized_submodules()
         declared = declared_submodules(ROOT)
         state = submodule_state(ROOT)
-        self.assertEqual(len(LEGACY_REPOSITORIES), 17)
         self.assertEqual(
             set(declared),
-            {f"ansible/roles/{name}" for name in LEGACY_REPOSITORIES}
-            | {
-                f"ansible/roles/{role.name}"
-                for role in all_role_dirs()
-                if role.name not in LEGACY_REPOSITORIES
-                and ROLE_NAME_PATTERN.fullmatch(role.name)
-            },
+            {f"ansible/roles/{role.name}" for role in all_role_dirs()},
         )
         for role in all_role_dirs():
             with self.subTest(role=role.name):
@@ -220,8 +212,7 @@ class RoleFileStaticTests(unittest.TestCase):
                     declared[f"ansible/roles/{role.name}"],
                     repository_url(role.name),
                 )
-                if role.name not in LEGACY_REPOSITORIES:
-                    self.assertRegex(role.name, ROLE_NAME_PATTERN)
+                self.assertRegex(role.name, ROLE_NAME_PATTERN)
 
     def test_role_repository_files(self):
         self._require_initialized_submodules()

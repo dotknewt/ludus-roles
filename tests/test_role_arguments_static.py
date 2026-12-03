@@ -6,7 +6,6 @@ import unittest
 import yaml
 
 from rolelib import (
-    LEGACY_REPOSITORIES,
     argument_options,
     galaxy_info,
     role_defaults,
@@ -186,8 +185,6 @@ def private_option_problems(options):
 
 
 def variable_prefix_problems(role_name, options):
-    if role_name in LEGACY_REPOSITORIES:
-        return []
     prefix = f"{role_name}_"
     return [
         f"{name}: variable must start with {prefix!r}"
@@ -455,10 +452,10 @@ class ArgumentRuleUnitTests(unittest.TestCase):
 
         self.assertEqual(
             variable_prefix_problems(
-                "atomic_red_team",
+                "ludus_atomic_red_team",
                 {"legacy_name": {}},
             ),
-            [],
+            ["legacy_name: variable must start with 'ludus_atomic_red_team_'"],
         )
 
 

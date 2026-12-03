@@ -1,51 +1,51 @@
-[submodule "ansible/roles/atomic_red_team"]
-	path = ansible/roles/atomic_red_team
+[submodule "ansible/roles/ludus_atomic_red_team"]
+	path = ansible/roles/ludus_atomic_red_team
 	url = https://github.com/dotknewt/ludus_atomic_red_team
-[submodule "ansible/roles/linux_gitlab_ce"]
-	path = ansible/roles/linux_gitlab_ce
+[submodule "ansible/roles/ludus_gitlab_ce"]
+	path = ansible/roles/ludus_gitlab_ce
 	url = https://github.com/dotknewt/ludus_gitlab_ce
-[submodule "ansible/roles/linux_gitlab_runner"]
-	path = ansible/roles/linux_gitlab_runner
+[submodule "ansible/roles/ludus_gitlab_runner"]
+	path = ansible/roles/ludus_gitlab_runner
 	url = https://github.com/dotknewt/ludus_gitlab_runner
-[submodule "ansible/roles/linux_install_docker"]
-	path = ansible/roles/linux_install_docker
+[submodule "ansible/roles/ludus_docker"]
+	path = ansible/roles/ludus_docker
 	url = https://github.com/dotknewt/ludus_docker
-[submodule "ansible/roles/linux_k3s_bootstrap"]
-	path = ansible/roles/linux_k3s_bootstrap
+[submodule "ansible/roles/ludus_k3s_bootstrap"]
+	path = ansible/roles/ludus_k3s_bootstrap
 	url = https://github.com/dotknewt/ludus_k3s_bootstrap
-[submodule "ansible/roles/linux_logging"]
-	path = ansible/roles/linux_logging
+[submodule "ansible/roles/ludus_logging_linux"]
+	path = ansible/roles/ludus_logging_linux
 	url = https://github.com/dotknewt/ludus_logging_linux
-[submodule "ansible/roles/linux_splunk_server"]
-	path = ansible/roles/linux_splunk_server
+[submodule "ansible/roles/ludus_splunk_server"]
+	path = ansible/roles/ludus_splunk_server
 	url = https://github.com/dotknewt/ludus_splunk_server
 [submodule "ansible/roles/ludus_bridge_promisq"]
 	path = ansible/roles/ludus_bridge_promisq
 	url = https://github.com/dotknewt/ludus_bridge_promisq
-[submodule "ansible/roles/ludus_install_malcolm"]
-	path = ansible/roles/ludus_install_malcolm
+[submodule "ansible/roles/ludus_malcolm"]
+	path = ansible/roles/ludus_malcolm
 	url = https://github.com/dotknewt/ludus_malcolm
-[submodule "ansible/roles/ludus_install_minikube"]
-	path = ansible/roles/ludus_install_minikube
+[submodule "ansible/roles/ludus_minikube"]
+	path = ansible/roles/ludus_minikube
 	url = https://github.com/dotknewt/ludus_minikube
-[submodule "ansible/roles/ludus_install_remnux"]
-	path = ansible/roles/ludus_install_remnux
+[submodule "ansible/roles/ludus_remnux"]
+	path = ansible/roles/ludus_remnux
 	url = https://github.com/dotknewt/ludus_remnux
-[submodule "ansible/roles/ludus_install_sysmon"]
-	path = ansible/roles/ludus_install_sysmon
+[submodule "ansible/roles/ludus_sysmon"]
+	path = ansible/roles/ludus_sysmon
 	url = https://github.com/dotknewt/ludus_sysmon
 [submodule "ansible/roles/ludus_rearm_windows"]
 	path = ansible/roles/ludus_rearm_windows
 	url = https://github.com/dotknewt/ludus_rearm_windows
-[submodule "ansible/roles/splunk_container_logs"]
-	path = ansible/roles/splunk_container_logs
+[submodule "ansible/roles/ludus_splunk_container_logs"]
+	path = ansible/roles/ludus_splunk_container_logs
 	url = https://github.com/dotknewt/ludus_splunk_container_logs
-[submodule "ansible/roles/splunk_forwarder"]
-	path = ansible/roles/splunk_forwarder
+[submodule "ansible/roles/ludus_splunk_forwarder"]
+	path = ansible/roles/ludus_splunk_forwarder
 	url = https://github.com/dotknewt/ludus_splunk_forwarder
-[submodule "ansible/roles/windows_logging_policy"]
-	path = ansible/roles/windows_logging_policy
+[submodule "ansible/roles/ludus_logging_gpo"]
+	path = ansible/roles/ludus_logging_gpo
 	url = https://github.com/dotknewt/ludus_logging_gpo
-[submodule "ansible/roles/windows_sysinternals"]
-	path = ansible/roles/windows_sysinternals
+[submodule "ansible/roles/ludus_sysinternals"]
+	path = ansible/roles/ludus_sysinternals
 	url = https://github.com/dotknewt/ludus_sysinternals
