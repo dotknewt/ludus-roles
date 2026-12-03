@@ -29,7 +29,7 @@ README sections, the version rules and the release procedure.
 
 Each role's README is linked from the role table in the root
 [README](README.md); update the table when a role is added, renamed or
-removed. Put everything a user must know to use a role correctly in that
+removed. Its Collections column is derived by scanning role YAML module keys. Put everything a user must know to use a role correctly in that
 role's README, even when another repository owns the detail; state the
 required steps there and link to the owner for reference material. Notes for
 people changing a role go in a `DEVELOPER.md` in the role's repository.

@@ -48,9 +48,8 @@ source. Read it before using the role.
 | `dotknewt.ludus_logging_gpo` | Configure Windows domain logging policy and check its preconditions. | [README](https://github.com/dotknewt/ludus_logging_gpo#readme) | `ansible.windows` |
 | `dotknewt.ludus_sysinternals` | Install the Sysinternals suite to a tools directory on Windows hosts. | [README](https://github.com/dotknewt/ludus_sysinternals#readme) | `ansible.windows`, `community.windows` |
 
-Collections are listed when a role's YAML uses a collection other than
-ansible.builtin and ansible.legacy. The table was derived by scanning role YAML
-module keys.
+Collections are listed when a role uses a collection other than
+ansible.builtin and ansible.legacy.
 
 ## Install a single role
 
@@ -67,8 +66,7 @@ Roles that a role requires are fetched automatically from its
 ## Versions
 
 Each role's version is the git tag in its own repository. This source pins every
-role to a tagged commit. See [docs/role-standard.md](docs/role-standard.md) for
-the version rules and release procedure.
+role to a tagged commit.
 
 ## Development
 
