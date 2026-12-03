@@ -67,7 +67,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
                 ],
             )
 
-            block = render_block(role, "1.2.3")
+            block = render_block(role)
 
             self.assertTrue(block.startswith(BEGIN + "\n"))
             self.assertTrue(block.endswith(END + "\n"))
@@ -78,7 +78,12 @@ class RoleReadmeRenderTests(unittest.TestCase):
             self.assertIn("- Debian: bookworm", block)
             self.assertIn("  - name: dotknewt.ludus_docker", block)
             self.assertIn("    src: https://github.com/dotknewt/ludus_docker", block)
-            self.assertIn("    version: 1.2.3", block)
+            self.assertNotIn(
+                "    version:",
+                block.split("  - name: dotknewt.ludus_docker", 1)[1].split(
+                    "  - name:", 1
+                )[0],
+            )
             self.assertLess(
                 block.index("name: dotknewt.a_role"),
                 block.index("name: dotknewt.z_role"),
@@ -102,6 +107,49 @@ class RoleReadmeRenderTests(unittest.TestCase):
                 block,
             )
 
+    def test_install_block_has_no_version_for_role(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            role = self._write_role(
+                Path(temporary) / "role",
+                role_name="ludus_without_version",
+                options={},
+            )
+
+            block = render_block(role)
+            own_entry = block.split("  - name: dotknewt.ludus_without_version", 1)[
+                1
+            ].split("```", 1)[0]
+
+            self.assertNotIn("version:", own_entry)
+
+    def test_dependency_version_rendered_only_when_declared(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            role = self._write_role(
+                Path(temporary) / "role",
+                role_name="ludus_dependency_versions",
+                dependencies=[
+                    {
+                        "name": "dotknewt.with_version",
+                        "src": "https://example.invalid/with-version",
+                        "version": "main",
+                    },
+                    {
+                        "name": "dotknewt.without_version",
+                        "src": "https://example.invalid/without-version",
+                    },
+                ],
+                options={},
+            )
+
+            block = render_block(role)
+
+            self.assertIn("    version: main", block)
+            without_version = block.split("  - name: dotknewt.without_version", 1)[
+                1
+            ].split("```", 1)[0]
+            self.assertNotIn("version:", without_version)
+            self.assertNotIn("None", block)
+
     def test_render_new_style_uses_role_name_for_repository(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory_name = "unrelated-directory"
@@ -112,7 +160,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
                 options={},
             )
 
-            block = render_block(role, "1.0.0")
+            block = render_block(role)
 
             self.assertIn("src: https://github.com/dotknewt/ludus_new_style", block)
             self.assertNotIn(directory_name, block)
@@ -125,7 +173,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
                 options={},
             )
 
-            block = render_block(role, "1.0.0")
+            block = render_block(role)
 
             range_config = block.split("## Range Config\n", 1)[1].split(
                 "## Variables\n", 1
@@ -162,7 +210,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
                 },
             )
 
-            block = render_block(role, "1.0.0")
+            block = render_block(role)
             range_config = block.split("## Range Config\n", 1)[1].split(
                 "## Variables\n", 1
             )[0]
@@ -205,7 +253,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
                 },
             )
 
-            block = render_block(role, "1.0.0")
+            block = render_block(role)
             range_config = block.split("## Range Config\n", 1)[1].split(
                 "## Variables\n", 1
             )[0]
@@ -275,7 +323,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
                 options=defaults,
             )
 
-            block = render_block(role, "2.3.4")
+            block = render_block(role)
             yaml_text = (
                 block.split("## Range Config\n", 1)[1]
                 .split("```yaml\n", 1)[1]
@@ -323,7 +371,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
                 },
             )
 
-            block = render_block(role, "1.0.0")
+            block = render_block(role)
 
             self.assertIn('| `empty` | str | `""` | no | A value. |', block)
             self.assertIn('| `padded` | str | `" x "` | no | A value. |', block)
@@ -352,7 +400,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
                 },
             )
 
-            block = render_block(role, "1.0.0")
+            block = render_block(role)
 
             range_config = block.split("## Range Config\n", 1)[1].split(
                 "## Variables\n", 1
@@ -383,10 +431,10 @@ class RoleReadmeRenderTests(unittest.TestCase):
 
             self.assertIn(
                 "- Windows: 2019 (also Windows 10)",
-                render_block(windows_10, "1.0.0"),
+                render_block(windows_10),
             )
-            self.assertIn("- Windows: all\n", render_block(windows_all, "1.0.0"))
-            self.assertNotIn("(also", render_block(windows_all, "1.0.0"))
+            self.assertIn("- Windows: all\n", render_block(windows_all))
+            self.assertNotIn("(also", render_block(windows_all))
 
     def test_collections_are_omitted_when_empty(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -397,7 +445,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
                 options={},
             )
 
-            install = render_block(role, "1.0.0").split("## Install\n", 1)[1]
+            install = render_block(role).split("## Install\n", 1)[1]
 
             self.assertNotIn("collections:", install)
 
@@ -516,7 +564,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
                         **changes,
                     )
                     with self.assertRaisesRegex(ValueError, expected):
-                        render_block(role, "1.0.0")
+                        render_block(role)
 
     def test_render_rejects_missing_or_empty_platforms(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -533,31 +581,25 @@ class RoleReadmeRenderTests(unittest.TestCase):
                         ValueError,
                         "ludus_platforms: platforms must be a non-empty list",
                     ):
-                        render_block(role, "1.0.0")
+                        render_block(role)
 
     def test_render_rejects_dotknewt_dependencies_without_source_or_version(self):
-        for missing in ("src", "version"):
-            with (
-                self.subTest(missing=missing),
-                tempfile.TemporaryDirectory() as temporary,
+        with tempfile.TemporaryDirectory() as temporary:
+            dependency = {
+                "name": "dotknewt.dep",
+                "version": "release-1",
+            }
+            role = self._write_role(
+                Path(temporary) / "role",
+                role_name="ludus_dependency",
+                dependencies=[dependency],
+                options={},
+            )
+            with self.assertRaisesRegex(
+                ValueError,
+                "ludus_dependency: dependency dotknewt.dep is missing src",
             ):
-                dependency = {
-                    "name": "dotknewt.dep",
-                    "src": "https://example.invalid/dep",
-                    "version": "release-1",
-                }
-                dependency.pop(missing)
-                role = self._write_role(
-                    Path(temporary) / "role",
-                    role_name="ludus_dependency",
-                    dependencies=[dependency],
-                    options={},
-                )
-                with self.assertRaisesRegex(
-                    ValueError,
-                    f"ludus_dependency: dependency dotknewt.dep is missing {missing}",
-                ):
-                    render_block(role, "1.0.0")
+                render_block(role)
 
     def test_render_rejects_missing_or_empty_description(self):
         cases = (
@@ -582,7 +624,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
                         ValueError,
                         f"ludus_description: {expected}",
                     ):
-                        render_block(role, "1.0.0")
+                        render_block(role)
 
     def test_render_rejects_non_string_metadata_fields(self):
         cases = [
@@ -613,7 +655,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
                         platforms=changes.get("platforms"),
                     )
                     with self.assertRaisesRegex(ValueError, expected):
-                        render_block(role, "1.0.0")
+                        render_block(role)
 
     def test_replace_block_rejects_bad_markers(self):
         block = BEGIN + "\ncontent\n" + END + "\n"
@@ -636,12 +678,12 @@ class RoleReadmeRenderTests(unittest.TestCase):
                 options={},
             )
             readme = role / "README.md"
-            readme.write_text(render_block(role, "1.0.0"))
+            readme.write_text(render_block(role))
             readme.write_text(
                 readme.read_text().replace("Install a test role.", "Changed.")
             )
 
-            result = self._run_cli("--check", "--version", "1.0.0", str(role))
+            result = self._run_cli("--check", str(role))
 
             self.assertEqual(result.returncode, 1)
             self.assertEqual(
@@ -684,10 +726,10 @@ class RoleReadmeRenderTests(unittest.TestCase):
             readme = role / "README.md"
             readme.write_text(BEGIN + "\nold\n" + END + "\n")
 
-            write_result = self._run_cli("--write", "--version", "1.0.0", str(role))
+            write_result = self._run_cli("--write", str(role))
             first_contents = readme.read_bytes()
-            second_write = self._run_cli("--write", "--version", "1.0.0", str(role))
-            check_result = self._run_cli("--check", "--version", "1.0.0", str(role))
+            second_write = self._run_cli("--write", str(role))
+            check_result = self._run_cli("--check", str(role))
 
             self.assertEqual(write_result.returncode, 0)
             self.assertEqual(write_result.stdout, "")
@@ -699,7 +741,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
             self.assertEqual(check_result.stderr, "")
 
             readme.unlink()
-            missing_result = self._run_cli("--write", "--version", "1.0.0", str(role))
+            missing_result = self._run_cli("--write", str(role))
             self.assertNotEqual(missing_result.returncode, 0)
             self.assertIn("ludus_cli_success:", missing_result.stderr)
 
@@ -708,15 +750,13 @@ class RoleReadmeRenderTests(unittest.TestCase):
             broken = Path(temporary) / "broken-role"
             (broken / "meta").mkdir(parents=True)
             (broken / "meta" / "main.yml").write_text("galaxy_info: [\n")
-            (broken / "meta" / "version.yml").write_text("version: 1.0.0\n")
             good = self._write_role(
                 Path(temporary) / "good-role",
                 role_name="ludus_good_role",
                 options={},
             )
-            (good / "meta" / "version.yml").write_text("version: 1.0.0\n")
             (good / "README.md").write_text(
-                render_block(good, "1.0.0").replace("Install a test role.", "Changed.")
+                render_block(good).replace("Install a test role.", "Changed.")
             )
 
             result = self._run_cli(
@@ -734,23 +774,6 @@ class RoleReadmeRenderTests(unittest.TestCase):
                 lines[1], "ludus_good_role: README standard block is stale"
             )
             self.assertEqual(result.stderr, "")
-
-    def test_cli_version_requires_one_role_and_bare_semver(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            role = self._write_role(
-                Path(temporary) / "role-directory",
-                role_name="ludus_cli_version",
-                options={},
-            )
-            for args in (
-                ("--check", "--version", "1.2"),
-                ("--check", "--version", "v1.2.3", str(role)),
-                ("--check", "--version", "1.2.3"),
-            ):
-                with self.subTest(args=args):
-                    result = self._run_cli(*args)
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertTrue(result.stderr.strip())
 
     @staticmethod
     def _write_role(

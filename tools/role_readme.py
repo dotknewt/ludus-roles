@@ -21,7 +21,6 @@ from rolelib import (
     role_meta,
     repository_url,
     role_dirs,
-    role_version,
 )
 
 
@@ -30,7 +29,6 @@ BEGIN = (
     "tools/role_readme.py; do not edit -->"
 )
 END = "<!-- END ROLE STANDARD -->"
-SEMVER_PATTERN = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 
 
 def _metadata_text(role_name: str, value: Any, field: str) -> str:
@@ -136,7 +134,6 @@ def _platform_lines(platforms: list[dict[str, Any]]) -> list[str]:
 
 def _install_lines(
     role_name: str,
-    version: str,
     requirements: dict[str, dict],
     collections: list[str],
 ) -> list[str]:
@@ -145,7 +142,6 @@ def _install_lines(
         (
             f"dotknewt.{role_name}",
             repository_url(role_name),
-            version,
         )
     ]
     entries.extend(
@@ -158,14 +154,11 @@ def _install_lines(
     )
 
     lines = ["roles:"]
-    for name, source, entry_version in entries:
-        lines.extend(
-            [
-                f"  - name: {name}",
-                f"    src: {_yaml_value(source)}",
-                f"    version: {_yaml_value(entry_version)}",
-            ]
-        )
+    for entry in entries:
+        name, source = entry[:2]
+        lines.extend([f"  - name: {name}", f"    src: {_yaml_value(source)}"])
+        if len(entry) == 3 and entry[2] is not None:
+            lines.append(f"    version: {_yaml_value(entry[2])}")
 
     if collections:
         lines.append("collections:")
@@ -259,10 +252,9 @@ def _validate_metadata(
         dependency_version = requirement.get("version")
         if not source:
             raise ValueError(f"{role_name}: dependency {name} is missing src")
-        if not dependency_version:
-            raise ValueError(f"{role_name}: dependency {name} is missing version")
         _metadata_text(role_name, source, f"dependency {name} src")
-        _metadata_text(role_name, dependency_version, f"dependency {name} version")
+        if dependency_version is not None:
+            _metadata_text(role_name, dependency_version, f"dependency {name} version")
 
     collections = role_meta(role).get("collections") or []
     if not isinstance(collections, list):
@@ -287,14 +279,13 @@ def _validate_metadata(
     return platforms, options, requirements, collections
 
 
-def render_block(role: Path, version: str) -> str:
+def render_block(role: Path) -> str:
     """Render the generated README block for a role."""
     info = galaxy_info(role)
     role_name = info["role_name"]
     platforms, options, requirements, collections = _validate_metadata(
         role, info, role_name
     )
-    _metadata_text(role_name, version, "version")
     description = _single_line(role_name, info["description"], "description")
 
     lines = [
@@ -310,7 +301,7 @@ def render_block(role: Path, version: str) -> str:
         "## Install",
         "",
         "```yaml",
-        *_install_lines(role_name, version, requirements, collections),
+        *_install_lines(role_name, requirements, collections),
         "```",
         "",
         "## Range Config",
@@ -366,10 +357,9 @@ def _role_label(role: Path) -> str:
         return role.name
 
 
-def _process_role(role: Path, mode: str, version: str | None) -> None:
+def _process_role(role: Path, mode: str) -> None:
     readme = role / "README.md"
-    selected_version = version if version is not None else role_version(role)
-    expected = render_block(role, selected_version)
+    expected = render_block(role)
     if not readme.is_file():
         raise ValueError("README.md does not exist")
     try:
@@ -389,25 +379,14 @@ def _process_role(role: Path, mode: str, version: str | None) -> None:
             raise ValueError(f"could not write README.md: {error}") from error
 
 
-def _version_argument(value: str) -> str:
-    if SEMVER_PATTERN.fullmatch(value) is None:
-        raise argparse.ArgumentTypeError(
-            "version must be a bare MAJOR.MINOR.PATCH value"
-        )
-    return value
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument("--check", action="store_const", const="check", dest="mode")
     modes.add_argument("--write", action="store_const", const="write", dest="mode")
-    parser.add_argument("--version", type=_version_argument)
     parser.add_argument("role_dirs", nargs="*", type=Path)
     args = parser.parse_args(argv)
 
-    if args.version is not None and len(args.role_dirs) != 1:
-        parser.error("--version requires exactly one ROLE_DIR")
     try:
         roles = args.role_dirs or role_dirs()
     except unittest.SkipTest as error:
@@ -419,7 +398,7 @@ def main(argv: list[str] | None = None) -> int:
     failures = []
     for role in roles:
         try:
-            _process_role(role, args.mode, args.version)
+            _process_role(role, args.mode)
         except (
             AttributeError,
             KeyError,

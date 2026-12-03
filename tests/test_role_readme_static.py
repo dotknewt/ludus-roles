@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 import unittest
 
-from rolelib import role_dirs, role_version
+from rolelib import role_dirs
 
 import sys
 
@@ -98,7 +98,7 @@ class RoleReadmeStaticTests(unittest.TestCase):
                 if not readme.is_file():
                     self.fail(f"{role.name}: README is missing")
                 try:
-                    expected = render_block(role, role_version(role))
+                    expected = render_block(role)
                 except ValueError as error:
                     self.fail(str(error))
                 current = readme.read_text()

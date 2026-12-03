@@ -6,7 +6,6 @@ import configparser
 import os
 from pathlib import Path
 import re
-import subprocess
 from collections.abc import Iterator
 import unittest
 
@@ -37,7 +36,6 @@ WINDOWS_CLIENTS = {
 }
 ROLE_NAME_PATTERN = re.compile(r"^ludus_[a-z0-9]+(_[a-z0-9]+)*$")
 
-_SEMVER_PATTERN = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 _MODULE_KEY_PATTERN = re.compile(
     r"^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$"
 )
@@ -164,47 +162,6 @@ def git_environment(*, isolated: bool = False) -> dict[str, str]:
     for variable in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
         environment.pop(variable, None)
     return environment
-
-
-def role_version(role: Path) -> str:
-    version_path = role / "meta" / "version.yml"
-    if version_path.is_file():
-        document = _load_yaml(version_path, {}) or {}
-        version = document.get("version")
-        if not isinstance(version, str):
-            raise ValueError(f"invalid role version in {version_path}")
-        return version
-
-    environment = git_environment()
-    top_level = subprocess.run(
-        ["git", "rev-parse", "--show-toplevel"],
-        cwd=role,
-        text=True,
-        capture_output=True,
-        env=environment,
-    )
-    role_path = role.resolve()
-    if (
-        top_level.returncode != 0
-        or Path(top_level.stdout.strip()).resolve() != role_path
-    ):
-        raise ValueError(f"directory {role_path} is not its own git work tree")
-
-    result = subprocess.run(
-        ["git", "tag", "--points-at", "HEAD"],
-        cwd=role,
-        text=True,
-        capture_output=True,
-        env=environment,
-    )
-    if result.returncode != 0:
-        raise ValueError(f"could not read role tags at {role}")
-    versions = [
-        tag for tag in result.stdout.splitlines() if _SEMVER_PATTERN.fullmatch(tag)
-    ]
-    if len(versions) != 1:
-        raise ValueError(f"expected one bare semantic version tag at HEAD in {role}")
-    return versions[0]
 
 
 def repository_name(role_name: str) -> str:
@@ -369,7 +326,6 @@ __all__ = [
     "galaxy_info",
     "argument_options",
     "role_defaults",
-    "role_version",
     "repository_name",
     "repository_url",
     "used_collections",

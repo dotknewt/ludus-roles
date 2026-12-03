@@ -2,7 +2,6 @@ import io
 import os
 from pathlib import Path
 import re
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -26,7 +25,6 @@ from rolelib import (
     argument_options,
     all_role_dirs,
     declared_role_requirements,
-    git_environment,
     galaxy_info,
     included_role_names,
     repository_name,
@@ -34,7 +32,6 @@ from rolelib import (
     role_defaults,
     role_dirs,
     role_meta,
-    role_version,
     used_collections,
 )
 
@@ -446,15 +443,6 @@ class RoleLibraryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, re.escape(str(path))):
                 declared_role_requirements(role)
 
-    def test_role_version_rejects_parent_work_tree(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            repo = Path(temporary)
-            self._init_git_repo(repo, "1.2.3")
-            subdirectory = repo / "role-directory"
-            subdirectory.mkdir()
-            with self.assertRaisesRegex(ValueError, "not its own git work tree"):
-                role_version(subdirectory)
-
     def test_used_collections_only_scans_task_and_handler_modules(self):
         with tempfile.TemporaryDirectory() as temporary:
             role = Path(temporary) / "role"
@@ -478,49 +466,6 @@ class RoleLibraryTests(unittest.TestCase):
             from rolelib import used_collections
 
             self.assertEqual(used_collections(role), ["community.general"])
-
-    def test_role_version_uses_single_bare_semver_tag_at_head(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            role = Path(temporary)
-            self._init_git_repo(role, "1.2.3")
-            self.assertEqual(role_version(role), "1.2.3")
-
-    def test_role_version_rejects_missing_invalid_or_ambiguous_tags(self):
-        for tags, expected in (
-            ([], "no tag"),
-            (["v1.2.3"], "no bare tag"),
-            (["1.2.3", "2.0.0"], "two bare tags"),
-        ):
-            with self.subTest(tags=tags):
-                with tempfile.TemporaryDirectory() as temporary:
-                    role = Path(temporary)
-                    self._init_git_repo(role)
-                    for tag in tags:
-                        self._git(role, "tag", tag)
-                    with self.assertRaises(ValueError):
-                        role_version(role)
-
-    @staticmethod
-    def _git(repo, *args):
-        return subprocess.run(
-            ["git", "-c", "core.hooksPath=/dev/null", *args],
-            cwd=repo,
-            check=True,
-            text=True,
-            capture_output=True,
-            env=git_environment(isolated=True),
-        )
-
-    @classmethod
-    def _init_git_repo(cls, repo, tag=None):
-        (repo / "README").write_text("role\n")
-        cls._git(repo, "init", "-q")
-        cls._git(repo, "config", "user.name", "Role Library Test")
-        cls._git(repo, "config", "user.email", "rolelib@example.invalid")
-        cls._git(repo, "add", ".")
-        cls._git(repo, "commit", "-qm", "initial")
-        if tag is not None:
-            cls._git(repo, "tag", tag)
 
     @staticmethod
     def _write_role(parent, meta, requirements=None):
