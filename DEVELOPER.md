@@ -1,8 +1,10 @@
 # Developing ludus-roles
 
-This repository pins each role as a git submodule under `ansible/roles/` and
-holds the tests and tools shared by all roles. A role's own code and README
-live in that role's repository.
+This repository is the shared development checkout for the roles: it mounts
+each role as a git submodule under `ansible/roles/` and holds the tests and
+tools shared by all roles. A role's own code and README live in that role's
+repository. Roles are released through Ansible Galaxy; a submodule pin does
+not have to follow each role change.
 
 ## Working copy
 
@@ -18,8 +20,9 @@ Clone with `git clone --recurse-submodules`, or run
 .venv/bin/python tools/run_role_static_tests.py
 ```
 
-The manual Galaxy publication workflow and its offline preflight are documented
-in [docs/galaxy-publishing.md](docs/galaxy-publishing.md).
+Releasing a role is two steps, push and import; see
+[docs/galaxy-publishing.md](docs/galaxy-publishing.md). The checks above are
+for work on this repository and do not gate a release.
 
 Role-specific test suites live in each role's `tests/` directory.
 

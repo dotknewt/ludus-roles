@@ -4,15 +4,16 @@ Ansible roles for Ludus ranges by dotknewt.
 
 ## Quick start
 
-To use these roles independently of a blueprint, add this source to Ludus and
-install all roles:
+The roles are released through [Ansible Galaxy](https://galaxy.ansible.com/)
+under the `dotknewt` namespace. Install a published role by name:
 
 ```text
-ludus source add https://github.com/dotknewt/ludus-roles --all
+ludus ansible role add dotknewt.ludus_docker
 ```
 
-Ludus 2.3.11 or newer is required because the roles are git submodules; older
-versions were not checked.
+A role's README shows a Galaxy example once the role is on Galaxy. Until
+then, install it from its repository as shown under
+[Install a single role](#install-a-single-role).
 
 When you add an [awesome-ludus](https://github.com/dotknewt/awesome-ludus)
 blueprint, Ludus installs its declared role dependencies automatically. You do
@@ -53,6 +54,16 @@ ansible.builtin and ansible.legacy.
 
 ## Install a single role
 
+In a blueprint's `requirements.yml`, a role on Galaxy needs only its name:
+
+```yaml
+roles:
+  - name: dotknewt.ludus_docker
+```
+
+Any role can be installed from its repository instead. Add `version` with a
+branch, tag or commit to hold it at one revision:
+
 ```yaml
 roles:
   - name: dotknewt.ludus_splunk_forwarder
@@ -62,10 +73,22 @@ roles:
 Roles that a role requires are fetched automatically from its
 `meta/requirements.yml`. Each role's README lists the collections it needs.
 
+## Install all roles from this source
+
+This repository is also a Ludus source:
+
+```text
+ludus source add https://github.com/dotknewt/ludus-roles --all
+```
+
+Ludus 2.3.11 or newer is required because the roles are git submodules; older
+versions were not checked. The source serves each role at the commit pinned
+here, which can be older than the role's Galaxy release.
+
 ## Versions
 
-This source pins one commit of each role. Roles carry no required tags; follow a
-role's main branch or pin a commit.
+An install by name from Galaxy selects the role's highest version tag. An
+install from a repository follows its `main` branch unless `version` is set.
 
 ## Development
 

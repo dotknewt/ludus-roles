@@ -18,9 +18,11 @@ The repository URL is `https://github.com/dotknewt/<repository>`, without a
 
 ## Versions and repositories
 
-Each role is its own repository.
-The ludus-roles source pins one commit of each role.
-That commit must be on the role's pushed `main`; the general tests enforce this.
+Each role is its own repository and is distributed through Ansible Galaxy.
+The ludus-roles source also carries each role as a submodule pinned to one
+commit. A pin must be on the role's pushed `main`, because Ludus cannot fetch
+an unpushed commit; the general tests enforce this. A pin need not be the
+newest commit.
 
 Ludus 2.3.11 is the minimum supported Ludus version.
 
@@ -246,10 +248,14 @@ Pytest and Ansible suites remain per role.
 ## Changing a role
 
 1. Commit and push the change to the role's `main`.
-2. In ludus-roles, check the role out at that commit, run
-   `git add ansible/roles/<role>`, and commit. Do this when the change should
-   reach users of the ludus-roles source; a docs-only change may skip it and
-   the pin catches up with the next change.
+2. Import the role into Galaxy as described in
+   [galaxy-publishing.md](galaxy-publishing.md).
+
+Moving the submodule pin in ludus-roles is not part of releasing a Galaxy
+role; its pin may lag and can be moved at any time. The pin is required only
+for a role that is not on Galaxy and is distributed through the ludus-roles
+source. For such a role, replace step 2: in ludus-roles, check the role out
+at the pushed commit, run `git add ansible/roles/<role>`, and commit.
 
 When metadata or argument specs change, regenerate the README block with
 `tools/role_readme.py --write <role directory>`.
