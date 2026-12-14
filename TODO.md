@@ -48,10 +48,10 @@ import was run. Two small robustness notes are parked in the
 
 ## GAL-002: Publish eligible standalone roles
 
-Status: proposed. Import the 15 unpublished roles with
-`tools/galaxy_release.py import` and bring `ludus_docker` and `ludus_sysmon`
-up to pushed `main`. The phase 2 handoff predates the plain release process;
-its verification steps are optional. [Phase 2 handoff](../../wiki/Machine/Outputs/ludus-roles/2026-12-14-ansible-galaxy/phase-2/handoff.md)
+Status: done (2026-12-14). All 17 standalone roles are on Galaxy, including
+15 first imports and updates to `ludus_docker` and `ludus_sysmon`. Verified
+that each imported commit matched its GitHub `main`. Clean installs and
+Ludus deployments were not tested in this phase.
 
 ## GAL-003: Build the Splunk collection pilot
 
