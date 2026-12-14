@@ -108,7 +108,7 @@ installation check. Verify the installed files and role identity:
 
 ```console
 ansible-galaxy role install dotknewt.ludus_docker
-ansible-galaxy role install dotknewt.ludus_docker,<IMPORTED_VERSION>
+ansible-galaxy role install 'dotknewt.ludus_docker,<IMPORTED_VERSION>'
 ```
 
 An install by name selects the highest version imported into Galaxy. Use the
@@ -155,16 +155,20 @@ import follows the role repository's imported `main` content; an exact version
 install follows the separately imported tag. Record both commits when they
 differ and do not treat a tag as evidence that `main` contains it.
 
-If import, installation or the pilot fails, restore the Git entry for the
-reviewed role commit, not a stale saved entry:
+Before switching the pilot to Galaxy, record the full Git SHA of the last
+known-good role commit. If the pilot fails, restore the Git entry below.
+This example selects the Docker syntax fix at `6bf1135`. Replace the SHA
+with your recorded commit if it differs. Do not rely on a moving branch.
 
 ```yaml
 roles:
   - name: dotknewt.ludus_docker
     src: https://github.com/dotknewt/ludus_docker
+    version: "6bf11354dd08110863967654403941530773e4d6"
 ```
 
-Reinstall the blueprint dependencies and inspect the installed Git source to
-verify the reviewed commit before retrying. Do not move a published tag,
+Reinstall in a clean role location so an existing Galaxy copy cannot mask
+the rollback. Compare the installed files with the recorded commit before
+retrying. Do not move a published tag,
 silently change other roles, or advertise a version whose imported commit has
 not been reviewed.
