@@ -87,7 +87,8 @@ here, which can be older than the role's Galaxy release.
 
 ## Versions
 
-An install by name from Galaxy selects the role's highest version tag. An
+An install by name from Galaxy selects the role's highest version tag when it
+has one. An
 install from a repository follows its `main` branch unless `version` is set.
 
 ## Development

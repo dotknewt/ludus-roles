@@ -18,7 +18,8 @@ The repository URL is `https://github.com/dotknewt/<repository>`, without a
 
 ## Versions and repositories
 
-Each role is its own repository and is distributed through Ansible Galaxy.
+Each role is its own repository. Ansible Galaxy is the release channel; a
+role not yet imported there installs from its repository or from this source.
 The ludus-roles source also carries each role as a submodule pinned to one
 commit. A pin must be on the role's pushed `main`, because Ludus cannot fetch
 an unpushed commit; the general tests enforce this. A pin need not be the
@@ -192,7 +193,7 @@ checked by the general tests. Sections 6 and 7 are free text. When content is
 removed from a README, other than content rendered in sections 1 through 5,
 list it in the pull request description.
 
-Roles published to Ansible Galaxy are listed in the renderer's publication set.
+Roles listed in `GALAXY_ROLES` in `tools/role_readme.py` get a Galaxy example.
 Their Install section includes inline-labeled Galaxy and Git examples. The
 Galaxy example includes the `ansible-galaxy role install` command and omits
 only the primary role's `src`; declared role dependencies retain their `src`

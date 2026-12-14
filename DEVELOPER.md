@@ -3,8 +3,8 @@
 This repository is the shared development checkout for the roles: it mounts
 each role as a git submodule under `ansible/roles/` and holds the tests and
 tools shared by all roles. A role's own code and README live in that role's
-repository. Roles are released through Ansible Galaxy; a submodule pin does
-not have to follow each role change.
+repository. Ansible Galaxy is the release channel; a submodule pin does not
+have to follow each change of a role that is on Galaxy.
 
 ## Working copy
 

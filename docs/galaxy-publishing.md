@@ -34,21 +34,27 @@ newest version tag, the commit and newest version Galaxy has, and a status:
 | Status | Meaning |
 | --- | --- |
 | `current` | Galaxy has the commit on pushed `main`. |
-| `behind` | Galaxy imported a different commit than pushed `main`. |
+| `behind` | Galaxy imported a different commit than pushed `main`, or lacks the newest pushed tag. |
 | `unpublished` | Galaxy has no such role. |
-| `unknown` | GitHub or Galaxy could not be reached. |
+| `unknown` | The role's pushed state or Galaxy's answer could not be read, for example when offline or when the role submodule is not checked out. |
 
-The note `main differs from <tag>` means pushed `main` is not the commit of
-the newest tag, so an install by name does not yet deliver it. Name roles
-after `plan` to limit the report.
+Two notes can follow a line. `main differs from <tag>` means pushed `main`
+is not the commit of the newest tag, so an install by name does not yet
+deliver it. `tag <tag> not on Galaxy` means the tag was pushed after the last
+import. Name roles after `plan` to limit the report.
 
 ## What `import` does
 
 For each named role, `import` runs `ansible-galaxy role import dotknewt
 <role>`, waits for Galaxy, and prints the commit and versions Galaxy then
-reports. A role Galaxy already has at pushed `main` is skipped, so running
-the command again after a failure only does what is left. One role failing
-does not stop the others; the exit status is 1 when any role failed.
+reports. A role whose status is `current` is skipped, so running the command
+again after a failure only does what is left. One role failing does not stop
+the others; the exit status is 1 when any role failed.
+
+A role counts as failed when `ansible-galaxy` reports an error or when Galaxy
+still shows a different commit afterwards. `submitted; Galaxy state unknown`
+means the import was sent but the result could not be read back; run `plan`
+to check.
 
 The import uses your existing `ansible-galaxy` token, by default
 `~/.ansible/galaxy_token`. Get one from <https://galaxy.ansible.com/ui/token>.

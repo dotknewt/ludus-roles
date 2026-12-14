@@ -1,15 +1,18 @@
 # ludus-roles
 
-Ludus Ansible roles. Each role is its own repository, released through
-Ansible Galaxy and mounted here as a git submodule under `ansible/roles/`.
+Ludus Ansible roles. Each role is its own repository, mounted here as a git
+submodule under `ansible/roles/`. Ansible Galaxy is the release channel; a
+role not yet imported there installs from its repository or this source.
 Paths below are relative to this repository's root.
 
 - Releasing a role change is: push the role's `main`, then run
-  `tools/galaxy_release.py import <role>`. Do not add checks, tags, records
-  or a submodule pin update as required steps. Move a pin only for a role
-  that is not on Galaxy, or when the operator asks.
-- `tools/galaxy_release.py plan` is read-only. Run `import` only when the
-  operator names the roles to import.
+  `.venv/bin/python tools/galaxy_release.py import <role>`. Do not add
+  checks, records or a submodule pin update as required steps. The only
+  extra rule is Galaxy's own version-tag rule in
+  [docs/galaxy-publishing.md](docs/galaxy-publishing.md). Move a pin only
+  for a role that is not on Galaxy, or when the operator asks.
+- `.venv/bin/python tools/galaxy_release.py plan` is read-only. Run `import`
+  only when the operator names the roles to import.
 
 - Before changing a role, read `DEVELOPER.md`: working copy, checks, role
   standard, and documentation rules.
