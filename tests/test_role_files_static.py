@@ -35,6 +35,7 @@ def syntax_playbook_problems(playbook, role_name):
         return ["syntax playbook must be a list"]
 
     expected_role = f"dotknewt.{role_name}"
+    accepted_roles = (expected_role, "{{ playbook_dir | dirname }}")
     for play in playbook:
         if not isinstance(play, dict):
             continue
@@ -42,10 +43,11 @@ def syntax_playbook_problems(playbook, role_name):
         if not isinstance(roles, list):
             continue
         for entry in roles:
-            if entry == expected_role:
+            if entry in accepted_roles:
                 return []
-            if isinstance(entry, dict) and (
-                entry.get("role") == expected_role or entry.get("name") == expected_role
+            if (
+                isinstance(entry, dict)
+                and entry.get("role", entry.get("name")) in accepted_roles
             ):
                 return []
     return [f"no play applies {expected_role}"]
@@ -107,9 +109,39 @@ class RoleFileRuleUnitTests(unittest.TestCase):
             [],
         )
 
+    def test_syntax_playbook_rule_accepts_checkout_path_string_and_mappings(self):
+        checkout_role = "{{ playbook_dir | dirname }}"
+        for entry in (
+            checkout_role,
+            {"name": checkout_role},
+            {"role": checkout_role},
+        ):
+            with self.subTest(entry=entry):
+                self.assertEqual(
+                    syntax_playbook_problems([{"roles": [entry]}], "example"),
+                    [],
+                )
+
     def test_syntax_playbook_rule_rejects_missing_role(self):
-        problems = syntax_playbook_problems([{"roles": ["dotknewt.other"]}], "example")
-        self.assertEqual(problems, ["no play applies dotknewt.example"])
+        invalid_entries = (
+            "dotknewt.other",
+            "..",
+            "../example",
+            "/tmp/example",
+            "{{ playbook_dir }}",
+            "{{ playbook_dir | basename }}",
+            {"name": "dotknewt.other"},
+            {"role": ".."},
+            {"name": "{{ playbook_dir }}"},
+            {"role": "..", "name": "{{ playbook_dir | dirname }}"},
+        )
+        for entry in invalid_entries:
+            with self.subTest(entry=entry):
+                problems = syntax_playbook_problems(
+                    [{"roles": [entry]}],
+                    "example",
+                )
+                self.assertEqual(problems, ["no play applies dotknewt.example"])
 
     def test_static_test_rule_checks_only_main_guarded_argv(self):
         cases = [
