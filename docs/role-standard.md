@@ -190,6 +190,13 @@ checked by the general tests. Sections 6 and 7 are free text. When content is
 removed from a README, other than content rendered in sections 1 through 5,
 list it in the pull request description.
 
+Roles published to Ansible Galaxy are listed in the renderer's publication set.
+Their Install section includes inline-labeled Galaxy and Git examples. The
+Galaxy example includes the `ansible-galaxy role install` command and omits
+only the primary role's `src`; declared role dependencies retain their `src`
+and optional `version`. The Git example retains the primary role's repository
+URL as a fallback. Roles not in the publication set keep only the Git example.
+
 ## Licensing and ignored files
 
 Each role repository has the AGPL `LICENSE` and this `.gitignore`:

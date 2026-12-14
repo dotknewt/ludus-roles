@@ -29,6 +29,7 @@ BEGIN = (
     "tools/role_readme.py; do not edit -->"
 )
 END = "<!-- END ROLE STANDARD -->"
+GALAXY_ROLES = frozenset({"ludus_docker"})
 
 
 def _metadata_text(role_name: str, value: Any, field: str) -> str:
@@ -136,14 +137,16 @@ def _install_lines(
     role_name: str,
     requirements: dict[str, dict],
     collections: list[str],
+    *,
+    include_primary_src: bool = True,
 ) -> list[str]:
     names = [name for name in sorted(requirements) if name.startswith("dotknewt.")]
-    entries = [
-        (
-            f"dotknewt.{role_name}",
-            repository_url(role_name),
-        )
-    ]
+    primary_name = f"dotknewt.{role_name}"
+    entries = (
+        [(primary_name, repository_url(role_name))]
+        if include_primary_src
+        else [(primary_name,)]
+    )
     entries.extend(
         (
             name,
@@ -155,8 +158,10 @@ def _install_lines(
 
     lines = ["roles:"]
     for entry in entries:
-        name, source = entry[:2]
-        lines.extend([f"  - name: {name}", f"    src: {_yaml_value(source)}"])
+        name = entry[0]
+        lines.append(f"  - name: {name}")
+        if len(entry) > 1:
+            lines.append(f"    src: {_yaml_value(entry[1])}")
         if len(entry) == 3 and entry[2] is not None:
             lines.append(f"    version: {_yaml_value(entry[2])}")
 
@@ -164,6 +169,42 @@ def _install_lines(
         lines.append("collections:")
         lines.extend(f"  - name: {collection}" for collection in collections)
     return lines
+
+
+def _install_section_lines(
+    role_name: str,
+    requirements: dict[str, dict],
+    collections: list[str],
+) -> list[str]:
+    if role_name not in GALAXY_ROLES:
+        return [
+            "```yaml",
+            *_install_lines(role_name, requirements, collections),
+            "```",
+        ]
+
+    return [
+        "Ansible Galaxy:",
+        "",
+        "```console",
+        f"ansible-galaxy role install dotknewt.{role_name}",
+        "```",
+        "",
+        "```yaml",
+        *_install_lines(
+            role_name,
+            requirements,
+            collections,
+            include_primary_src=False,
+        ),
+        "```",
+        "",
+        "Git repository:",
+        "",
+        "```yaml",
+        *_install_lines(role_name, requirements, collections),
+        "```",
+    ]
 
 
 def _range_config_lines(role_name: str, options: dict[str, dict]) -> list[str]:
@@ -306,9 +347,7 @@ def render_block(role: Path) -> str:
         "",
         "## Install",
         "",
-        "```yaml",
-        *_install_lines(role_name, requirements, collections),
-        "```",
+        *_install_section_lines(role_name, requirements, collections),
         "",
         "## Range Config",
         "",

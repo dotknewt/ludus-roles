@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -23,7 +24,7 @@ class RoleReadmeRenderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             role = self._write_role(
                 Path(temporary) / "unrelated-directory-name",
-                role_name="ludus_docker",
+                role_name="ludus_unpublished",
                 platforms=[
                     {"name": "Windows", "versions": ["2019", "2025"]},
                     {"name": "Debian", "versions": ["bookworm"]},
@@ -71,16 +72,21 @@ class RoleReadmeRenderTests(unittest.TestCase):
 
             self.assertTrue(block.startswith(BEGIN + "\n"))
             self.assertTrue(block.endswith(END + "\n"))
-            self.assertIn("# ludus_docker\n\nInstall a test role.\n", block)
+            self.assertIn(
+                "# ludus_unpublished\n\nInstall a test role.\n",
+                block,
+            )
             self.assertIn(
                 "- Windows: 2019, 2025 (also Windows 10 and Windows 11)", block
             )
             self.assertIn("- Debian: bookworm", block)
-            self.assertIn("  - name: dotknewt.ludus_docker", block)
-            self.assertIn("    src: https://github.com/dotknewt/ludus_docker", block)
+            self.assertIn("  - name: dotknewt.ludus_unpublished", block)
+            self.assertIn(
+                "    src: https://github.com/dotknewt/ludus_unpublished", block
+            )
             self.assertNotIn(
                 "    version:",
-                block.split("  - name: dotknewt.ludus_docker", 1)[1].split(
+                block.split("  - name: dotknewt.ludus_unpublished", 1)[1].split(
                     "  - name:", 1
                 )[0],
             )
@@ -105,6 +111,74 @@ class RoleReadmeRenderTests(unittest.TestCase):
             self.assertIn(
                 "| `windows_path` | str | `C:\\Tools` | no | A Windows path. |",
                 block,
+            )
+
+    def test_published_install(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            role = self._write_role(
+                Path(temporary) / "role",
+                role_name="ludus_docker",
+                collections=["community.general"],
+                dependencies=[
+                    {
+                        "name": "dotknewt.z_role",
+                        "src": "https://github.com/dotknewt/z_role",
+                        "version": "release-1",
+                    },
+                    {
+                        "name": "dotknewt.a_role",
+                        "src": "https://github.com/dotknewt/a_role",
+                    },
+                ],
+                options={},
+            )
+
+            install = (
+                render_block(role)
+                .split("## Install\n", 1)[1]
+                .split("## Range Config\n", 1)[0]
+            )
+            yaml_examples = [
+                yaml.safe_load(example)
+                for example in re.findall(r"```yaml\n(.*?)\n```", install, re.DOTALL)
+            ]
+
+            self.assertIn("ansible-galaxy role install dotknewt.ludus_docker", install)
+            self.assertEqual(len(yaml_examples), 2)
+            galaxy, git = yaml_examples
+            self.assertEqual(galaxy["roles"][0], {"name": "dotknewt.ludus_docker"})
+            self.assertEqual(galaxy["roles"][1:], git["roles"][1:])
+            self.assertEqual(
+                git["roles"][0],
+                {
+                    "name": "dotknewt.ludus_docker",
+                    "src": "https://github.com/dotknewt/ludus_docker",
+                },
+            )
+            self.assertEqual(galaxy["collections"], git["collections"])
+
+    def test_unpublished_install(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            role = self._write_role(
+                Path(temporary) / "role",
+                role_name="ludus_unpublished",
+                options={},
+            )
+
+            install = (
+                render_block(role)
+                .split("## Install\n", 1)[1]
+                .split("## Range Config\n", 1)[0]
+            )
+
+            self.assertNotIn("ansible-galaxy role install", install)
+            self.assertEqual(
+                install,
+                "\n```yaml\n"
+                "roles:\n"
+                "  - name: dotknewt.ludus_unpublished\n"
+                "    src: https://github.com/dotknewt/ludus_unpublished\n"
+                "```\n\n",
             )
 
     def test_install_block_has_no_version_for_role(self):
