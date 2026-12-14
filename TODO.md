@@ -39,13 +39,19 @@ Depends on: pin-automation plan (loaded-path rule in `tools/rolelib.py`).
 
 ## GAL-001: Automate standalone Galaxy imports
 
-Status: proposed. Preview releases without changes and import only approved
-revisions. [Phase 1 handoff](../../wiki/Machine/Outputs/ludus-roles/2026-12-14-ansible-galaxy/phase-1/handoff.md)
+Status: done (2026-12-14, `5e7aef4`). `tools/galaxy_release.py` has a
+read-only `plan` and an `import` that submits the named roles; releasing is
+push, then import, as [docs/galaxy-publishing.md](docs/galaxy-publishing.md)
+describes. Verified by 31 simulated-response tests and a live `plan`; no live
+import was run. Two small robustness notes are parked in the
+[result](../../wiki/Machine/Outputs/ludus-roles/2026-12-14-ansible-galaxy/phase-1/result.md).
 
 ## GAL-002: Publish eligible standalone roles
 
-Status: proposed. After GAL-001, verify clean installs under existing names
-and record deferred roles. [Phase 2 handoff](../../wiki/Machine/Outputs/ludus-roles/2026-12-14-ansible-galaxy/phase-2/handoff.md)
+Status: proposed. Import the 15 unpublished roles with
+`tools/galaxy_release.py import` and bring `ludus_docker` and `ludus_sysmon`
+up to pushed `main`. The phase 2 handoff predates the plain release process;
+its verification steps are optional. [Phase 2 handoff](../../wiki/Machine/Outputs/ludus-roles/2026-12-14-ansible-galaxy/phase-2/handoff.md)
 
 ## GAL-003: Build the Splunk collection pilot
 
