@@ -70,6 +70,25 @@ def parse_ls_remote(output: str) -> RemoteRefs:
 
 
 def remote_refs(role_dir: Path) -> RemoteRefs:
+    try:
+        checkout = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=role_dir,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise LookupFailed(f"git checkout lookup failed: {exc}") from exc
+    if checkout.returncode != 0:
+        detail = (checkout.stderr or "").strip()
+        raise LookupFailed(f"git checkout lookup failed: {detail}")
+    checkout_root = (checkout.stdout or "").strip()
+    if not checkout_root or Path(checkout_root).resolve() != role_dir.resolve():
+        raise LookupFailed(f"{role_dir} is not a role checkout")
+
     command = [
         "git",
         "ls-remote",
@@ -99,6 +118,9 @@ def parse_galaxy(payload: dict) -> GalaxyRole | None:
     if payload.get("count") == 0:
         return None
     result = payload["results"][0]
+    commit = result.get("commit")
+    if not isinstance(commit, str) or not commit:
+        raise ValueError("Galaxy response has no commit")
     versions = tuple(
         sorted(
             (
@@ -109,7 +131,7 @@ def parse_galaxy(payload: dict) -> GalaxyRole | None:
             reverse=True,
         )
     )
-    return GalaxyRole(result["commit"], versions)
+    return GalaxyRole(commit, versions)
 
 
 def galaxy_lookup(role: str) -> GalaxyRole | None:
@@ -173,6 +195,10 @@ def _short(value, unknown=False):
     return value[:7]
 
 
+def _ascii(value):
+    return str(value).encode("ascii", "backslashreplace").decode("ascii")
+
+
 def _plan_line(role, refs, galaxy, galaxy_known):
     state = status(refs, galaxy, galaxy_known)
     refs_unknown = refs is None
@@ -185,7 +211,7 @@ def _plan_line(role, refs, galaxy, galaxy_known):
         and refs.main != refs.tag_commit
     ):
         note = f" main differs from {refs.tag}"
-    tag = _short(refs.tag if refs is not None else None, refs_unknown)
+    tag = "?" if refs_unknown else refs.tag if refs.tag is not None else "-"
     main = _short(refs.main if refs is not None else None, refs_unknown)
     commit = _short(
         galaxy.commit if galaxy is not None else None,
@@ -198,16 +224,20 @@ def _plan_line(role, refs, galaxy, galaxy_known):
         if galaxy_unknown
         else "-"
     )
-    return (
+    return _ascii(
         f"{role}: {state} main={main} tag={tag} galaxy={commit} version={version}{note}"
     )
 
 
 def _print_import_output(out, role, returncode, output):
     if returncode:
-        print(f"{role}: FAILED", file=out)
+        print(_ascii(f"{role}: FAILED"), file=out)
         if output:
-            print(output, end="" if output.endswith("\n") else "\n", file=out)
+            print(
+                _ascii(output),
+                end="" if output.endswith("\n") else "\n",
+                file=out,
+            )
 
 
 def main(
@@ -232,7 +262,7 @@ def main(
     selected = arguments.roles or sorted(available)
     for role in selected:
         if role not in available:
-            print(f"unknown role: {role}", file=sys.stderr)
+            print(_ascii(f"unknown role: {role}"), file=sys.stderr)
             return 2
 
     if arguments.command == "plan":
@@ -246,7 +276,7 @@ def main(
         role_refs, role_galaxy, galaxy_known = _role_state(role, root, refs, lookup)
         if status(role_refs, role_galaxy, galaxy_known) == "current":
             print(
-                f"{role}: skipped, Galaxy already has {role_galaxy.commit[:7]}",
+                _ascii(f"{role}: skipped, Galaxy already has {role_galaxy.commit[:7]}"),
                 file=out,
             )
             continue
@@ -260,11 +290,11 @@ def main(
         except LookupFailed:
             imported = None
         if imported is None:
-            print(f"{role}: imported; Galaxy state unknown", file=out)
+            print(_ascii(f"{role}: imported; Galaxy state unknown"), file=out)
         else:
             versions = ", ".join(imported.versions)
             print(
-                f"{role}: imported {imported.commit[:7]} versions {versions}",
+                _ascii(f"{role}: imported {imported.commit[:7]} versions {versions}"),
                 file=out,
             )
     return 1 if failed else 0

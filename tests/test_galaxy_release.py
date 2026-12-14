@@ -1,6 +1,7 @@
 import contextlib
 import io
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -74,6 +75,37 @@ class GalaxyReleaseTests(unittest.TestCase):
     def test_parse_galaxy_count_zero_is_none(self):
         self.assertIsNone(galaxy_release.parse_galaxy({"count": 0, "results": []}))
 
+    def test_remote_refs_rejects_empty_role_inside_parent_checkout(self):
+        root = self.make_root("empty")
+        origin = root / "origin.git"
+        subprocess.run(
+            ["git", "init", "--bare", "--quiet", str(origin)],
+            check=True,
+        )
+        subprocess.run(
+            ["git", "init", "--quiet", str(root)],
+            check=True,
+        )
+        subprocess.run(
+            ["git", "-C", str(root), "remote", "add", "origin", str(origin)],
+            check=True,
+        )
+        with self.assertRaises(galaxy_release.LookupFailed):
+            galaxy_release.remote_refs(root / "ansible" / "roles" / "empty")
+
+    def test_galaxy_lookup_rejects_null_commit(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = (
+            b'{"count": 1, "results": [{"commit": null, '
+            b'"summary_fields": {"versions": []}}]}'
+        )
+        with mock.patch.object(
+            galaxy_release.urllib.request, "urlopen", return_value=response
+        ):
+            with self.assertRaises(galaxy_release.LookupFailed):
+                galaxy_release.galaxy_lookup("broken")
+
     def test_status_table(self):
         refs = galaxy_release.RemoteRefs("main", "1.0.0", "tag")
         galaxy = galaxy_release.GalaxyRole("main", ("1.0.0",))
@@ -130,13 +162,16 @@ class GalaxyReleaseTests(unittest.TestCase):
 
     def test_plan_notes_main_differs_from_tag(self):
         root = self.make_root("ludus_docker")
-        refs = lambda role_dir: galaxy_release.RemoteRefs("abcdef0", "1.0.0", "1234567")
+        refs = lambda role_dir: galaxy_release.RemoteRefs(
+            "abcdef0", "10.20.30", "1234567"
+        )
         lookup = lambda role: galaxy_release.GalaxyRole("abcdef0", ("1.0.0",))
         result, output, _errors, _ = self.run_main(
             root, ["plan", "ludus_docker"], refs, lookup
         )
         self.assertEqual(result, 0)
-        self.assertIn("main differs from 1.0.0", output)
+        self.assertIn("tag=10.20.30", output)
+        self.assertIn("main differs from 10.20.30", output)
 
     def test_import_first_import(self):
         root = self.make_root("new_role")
@@ -200,6 +235,18 @@ class GalaxyReleaseTests(unittest.TestCase):
         self.assertEqual(result, 1)
         self.assertIn("FAILED", output)
         self.assertIn("Invalid token", output)
+
+    def test_import_escapes_non_ascii_importer_diagnostic(self):
+        root = self.make_root("needs_token")
+        refs = lambda role_dir: galaxy_release.RemoteRefs("abcdef0123", None, None)
+        lookup = lambda role: None
+        importer = mock.Mock(return_value=(1, "Invalid token: caf\u00e9"))
+        result, output, _errors, _ = self.run_main(
+            root, ["import", "needs_token"], refs, lookup, importer
+        )
+        self.assertEqual(result, 1)
+        self.assertIn(r"Invalid token: caf\xe9", output)
+        output.encode("ascii")
 
     def test_import_partial_failure_continues(self):
         root = self.make_root("first", "second", "third")
