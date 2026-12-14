@@ -43,8 +43,11 @@ def _role_path(role_name: str) -> tuple[Path | None, list[str]]:
     roles = ROOT / "ansible" / "roles"
     role = roles / role_name
     try:
-        if role.resolve().parent != roles.resolve():
+        resolved = role.resolve()
+        if resolved.parent != roles.resolve():
             return None, [_failure("traversal", f"role escapes {roles}")]
+    except RuntimeError:
+        return None, [_failure("traversal", f"role symlink loop: {role}")]
     except OSError as error:
         return None, [_failure("traversal", str(error))]
     if not role.is_dir():
@@ -108,7 +111,12 @@ def _check_dependencies(role: Path) -> str | None:
         dependency_path = ROOT / "ansible" / "roles" / dependency_name
         roles_root = (ROOT / "ansible" / "roles").resolve()
         if dependency_path.is_symlink():
-            problems.append(f"{name} is a symlinked local role")
+            try:
+                dependency_path.resolve()
+            except RuntimeError:
+                problems.append(f"{name} is a symlink loop")
+            else:
+                problems.append(f"{name} is a symlinked local role")
             continue
         try:
             dependency_path.resolve().relative_to(roles_root)
@@ -116,6 +124,8 @@ def _check_dependencies(role: Path) -> str | None:
             problems.append(f"{name} resolves outside the local roles directory")
         if not dependency_path.is_dir():
             problems.append(f"{name} is not available locally")
+        elif not any(dependency_path.iterdir()):
+            problems.append(f"{name} is empty")
     if problems:
         return _failure("dependencies", "; ".join(problems))
     return None
@@ -185,7 +195,11 @@ def _isolated_environment(run_root: Path, installed_roles: Path) -> dict[str, st
         path.mkdir(parents=True, exist_ok=True)
     config = run_root / "ansible.cfg"
     config.write_text("[defaults]\n")
-    environment = os.environ.copy()
+    environment = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("ANSIBLE_")
+    }
     environment.update(
         {
             "HOME": str(home),
@@ -313,20 +327,26 @@ def _run_lints(
     return failures
 
 
+def _find_ansible_tools() -> tuple[str | None, str | None]:
+    lint = shutil.which("ansible-lint")
+    playbook = shutil.which("ansible-playbook")
+    if lint and playbook and Path(lint).parent == Path(playbook).parent:
+        return lint, playbook
+
+    local_bin = ROOT / ".venv" / "bin"
+    local_lint = local_bin / "ansible-lint"
+    local_playbook = local_bin / "ansible-playbook"
+    if local_lint.is_file() and local_playbook.is_file():
+        return str(local_lint), str(local_playbook)
+    return None, None
+
+
 def _find_ansible_lint() -> str | None:
-    executable = shutil.which("ansible-lint")
-    if executable:
-        return executable
-    local_executable = ROOT / ".venv" / "bin" / "ansible-lint"
-    return str(local_executable) if local_executable.is_file() else None
+    return _find_ansible_tools()[0]
 
 
 def _find_ansible_playbook() -> str | None:
-    executable = shutil.which("ansible-playbook")
-    if executable:
-        return executable
-    local_executable = ROOT / ".venv" / "bin" / "ansible-playbook"
-    return str(local_executable) if local_executable.is_file() else None
+    return _find_ansible_tools()[1]
 
 
 def preflight(

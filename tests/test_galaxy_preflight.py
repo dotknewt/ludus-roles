@@ -175,6 +175,36 @@ class GalaxyPreflightTests(unittest.TestCase):
                 failure = galaxy_preflight._check_dependencies(role)
             self.assertIsNotNone(failure)
             self.assertIn("dependencies:", failure)
+            self.assertIn("dotknewt.dep is a symlink loop", failure)
+
+    def test_empty_dependency_directory_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.copy_pilot(root)
+            role = root / "ansible" / "roles" / "ludus_docker"
+            dependency = root / "ansible" / "roles" / "dep"
+            dependency.mkdir()
+            (role / "meta" / "requirements.yml").write_text(
+                "- name: dotknewt.dep\n  src: https://github.com/dotknewt/dep\n"
+            )
+            with mock.patch.object(galaxy_preflight, "ROOT", root):
+                failure = galaxy_preflight._check_dependencies(role)
+            self.assertIsNotNone(failure)
+            self.assertIn("dependencies:", failure)
+            self.assertIn("dotknewt.dep is empty", failure)
+
+    def test_selected_role_symlink_loop_has_named_failure(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.copy_pilot(root)
+            role = root / "ansible" / "roles" / "ludus_docker"
+            shutil.rmtree(role)
+            role.symlink_to("ludus_docker", target_is_directory=True)
+            with mock.patch.object(galaxy_preflight, "ROOT", root):
+                selected, failures = galaxy_preflight._role_path("ludus_docker")
+            self.assertIsNone(selected)
+            self.assertEqual(len(failures), 1)
+            self.assertIn("role symlink loop", failures[0])
 
     def test_unsupported_dependency_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -225,8 +255,8 @@ class GalaxyPreflightTests(unittest.TestCase):
     def test_real_tool_rejects_task_error_in_each_staged_layout(self):
         lint = galaxy_preflight._find_ansible_lint()
         playbook = galaxy_preflight._find_ansible_playbook()
-        self.assertIsNotNone(lint)
-        self.assertIsNotNone(playbook)
+        if lint is None or playbook is None:
+            self.skipTest("ansible-lint and ansible-playbook are required")
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             for label, role_path in (
@@ -268,6 +298,42 @@ class GalaxyPreflightTests(unittest.TestCase):
                         or str(task_path.relative_to(layout)) in failure,
                         failure,
                     )
+
+    def test_isolated_environment_drops_inherited_ansible_settings(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            run_root = Path(temporary)
+            with mock.patch.dict(
+                galaxy_preflight.os.environ,
+                {
+                    "ANSIBLE_LIBRARY": "/caller/library",
+                    "ANSIBLE_LOG_PATH": "/caller/ansible.log",
+                },
+            ):
+                environment = galaxy_preflight._isolated_environment(
+                    run_root, run_root / "installed"
+                )
+            self.assertNotIn("ANSIBLE_LIBRARY", environment)
+            self.assertNotIn("ANSIBLE_LOG_PATH", environment)
+            self.assertEqual(
+                environment["ANSIBLE_CONFIG"], str(run_root / "ansible.cfg")
+            )
+
+    def test_tool_discovery_rejects_mismatched_executable_directories(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with (
+                mock.patch.object(galaxy_preflight, "ROOT", root),
+                mock.patch.object(
+                    galaxy_preflight.shutil,
+                    "which",
+                    side_effect={
+                        "ansible-lint": "/release/bin/ansible-lint",
+                        "ansible-playbook": "/system/bin/ansible-playbook",
+                    }.get,
+                ),
+            ):
+                self.assertIsNone(galaxy_preflight._find_ansible_lint())
+                self.assertIsNone(galaxy_preflight._find_ansible_playbook())
 
     def test_unpublished_candidate_reaches_preflight_through_main(self):
         output = io.StringIO()

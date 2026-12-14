@@ -9,8 +9,16 @@ checked-out role candidate. A tag in the role repository is not a publication.
 Run this from the parent `ludus-roles` checkout:
 
 ```console
-.venv/bin/python tools/galaxy_preflight.py ludus_docker
+PATH="$PWD/.tmp/galaxy-tools/bin:$PATH" \
+  .venv/bin/python tools/galaxy_preflight.py ludus_docker
 ```
+
+Set up the separate release-check environment first as described in
+[the project-local tool instructions](../instructions/dev-tools.instructions.md).
+Keep its bin directory first in `PATH` so `ansible-lint` and
+`ansible-playbook` are discovered as a matching pair. The preflight fails when
+either tool is unavailable instead of combining tools from different
+environments.
 
 The command is read-only with respect to the role source. It checks metadata,
 the generated README block, declared local dependencies, and
@@ -21,8 +29,8 @@ temporary data is under ignored `.tmp/` storage and is removed after the run.
 The syntax playbook is linted only; it must never be executed as a deployment
 playbook.
 
-The generated pilot README must show both forms, with no primary role version
-pin:
+After Galaxy verification, the generated pilot README must show both forms,
+with no primary role version pin:
 
 ```console
 ansible-galaxy role install dotknewt.ludus_docker
@@ -58,20 +66,25 @@ the selected role explicitly and then check it:
 
 ## First import
 
-Do not import until the tested role repository commit is pushed and the
-following checks are clean:
+For the first publication, keep the generated README Git-only. Do not add the
+Galaxy install example yet. Do not import until the tested role repository
+commit is pushed and the following checks are clean:
 
 ```console
 .venv/bin/python -m unittest discover -s tests
 .venv/bin/python tools/role_readme.py --check
 .venv/bin/python tools/run_role_static_tests.py
-.venv/bin/python tools/galaxy_preflight.py ludus_docker
+PATH="$PWD/.tmp/galaxy-tools/bin:$PATH" \
+  .venv/bin/python tools/galaxy_preflight.py ludus_docker
 ```
 
 Record the role commit, environment, lint version and check results. In the
-individual role repository, optionally create a new semantic version tag for
-the commit. Never move a tag after publication. Configure any Galaxy token
-privately; do not put it in this repository, examples or logs.
+individual role repository, create the first semantic version tag only when
+requesting the first import. Once any version exists, every import that
+delivers a changed commit requires a new, higher tag. Re-importing the same
+commit and lint-only verification do not require a higher tag. Never move a tag
+after publication. Configure any Galaxy token privately; do not put it in this
+repository, examples or logs.
 
 Request the import manually and review the imported commit, metadata, warnings
 and server-side lint result:
@@ -83,7 +96,10 @@ ansible-galaxy role import dotknewt ludus_docker --status
 
 The import result, not the existence of a tag, is the evidence that the role
 is published. If the imported commit or lint result is wrong, stop and keep
-consumers on the Git source.
+consumers on the Git source. After the first import succeeds, install by name
+in a clean environment and verify that it contains the reviewed commit before
+regenerating the README. Regenerate and publish the README commit separately
+from the role import.
 
 ## Clean verification and one blueprint
 
@@ -92,12 +108,14 @@ installation check. Verify the installed files and role identity:
 
 ```console
 ansible-galaxy role install dotknewt.ludus_docker
-ansible-galaxy role install dotknewt.ludus_docker,2.0.0
+ansible-galaxy role install dotknewt.ludus_docker,<IMPORTED_VERSION>
 ```
 
-Use the exact version command only when that version was actually imported.
-`2.0.0` is the current example tag; confirm the installed copy came from
-Galaxy and matches the reviewed tagged commit.
+An install by name selects the highest version imported into Galaxy. Use the
+exact version command only when `<IMPORTED_VERSION>` was actually imported.
+Inspect the installed source, metadata and version, and confirm the name-only
+installation came from Galaxy and matches the reviewed commit before changing
+the pilot blueprint.
 
 Change one pilot blueprint only after the clean installation succeeds. Keep
 the role reference in `range-config.yml` unchanged:
@@ -121,8 +139,11 @@ does not authorize an automatic import, push or deployment.
 ## Updates and rollback
 
 For an update, make and review the role change, run the full checks again, and
-record the new commit before requesting another manual import. Repeat clean
-installation by name and exact version, then retest one pilot blueprint.
+record the new commit before requesting another manual import. If a version
+already exists, create a new higher tag for the changed release; this is not
+needed to re-import the same commit or for lint-only verification. Repeat clean
+installation by name and exact version, verify that both installed sources
+match the reviewed commit, then retest one pilot blueprint.
 Update the published list only after the import, clean install and Ludus
 verification all succeed. Keep the Git fallback in the generated README and
 consumer documentation.
@@ -134,7 +155,8 @@ import follows the role repository's imported `main` content; an exact version
 install follows the separately imported tag. Record both commits when they
 differ and do not treat a tag as evidence that `main` contains it.
 
-If import, installation or the pilot fails, restore the saved Git entry:
+If import, installation or the pilot fails, restore the Git entry for the
+reviewed role commit, not a stale saved entry:
 
 ```yaml
 roles:
@@ -142,6 +164,7 @@ roles:
     src: https://github.com/dotknewt/ludus_docker
 ```
 
-Reinstall the blueprint dependencies and verify the Git copy before retrying.
-Do not move a published tag, silently change other roles, or advertise a
-version whose imported commit has not been reviewed.
+Reinstall the blueprint dependencies and inspect the installed Git source to
+verify the reviewed commit before retrying. Do not move a published tag,
+silently change other roles, or advertise a version whose imported commit has
+not been reviewed.
