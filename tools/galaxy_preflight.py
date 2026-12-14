@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the offline checks required before manually publishing a role."""
+"""Run optional offline linting for a role."""
 
 from __future__ import annotations
 

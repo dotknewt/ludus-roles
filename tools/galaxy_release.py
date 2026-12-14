@@ -115,8 +115,11 @@ def remote_refs(role_dir: Path) -> RemoteRefs:
 
 
 def parse_galaxy(payload: dict) -> GalaxyRole | None:
-    if payload.get("count") == 0:
+    count = payload.get("count")
+    if count == 0:
         return None
+    if count != 1:
+        raise LookupFailed("Galaxy response has unexpected result count")
     result = payload["results"][0]
     commit = result.get("commit")
     if not isinstance(commit, str) or not commit:
@@ -156,21 +159,36 @@ def status(
     if refs is None or refs.main is None:
         return "unknown"
     if galaxy.commit == refs.main:
-        return "current"
+        if refs.tag is None or refs.tag in galaxy.versions:
+            return "current"
+        return "behind"
     return "behind"
 
 
 def run_import(role: str) -> tuple[int, str]:
-    command = ["ansible-galaxy", "role", "import", OWNER, role]
+    interpreter_galaxy = Path(sys.executable).with_name("ansible-galaxy")
+    executable = (
+        str(interpreter_galaxy) if interpreter_galaxy.exists() else "ansible-galaxy"
+    )
+    command = [executable, "role", "import", OWNER, role]
     try:
         result = subprocess.run(
             command,
             capture_output=True,
             text=True,
             check=False,
+            timeout=600,
         )
     except FileNotFoundError:
         return 127, "ansible-galaxy not found"
+    except subprocess.TimeoutExpired:
+        return (
+            124,
+            "ansible-galaxy timed out after 600s; "
+            "the import may still complete on Galaxy",
+        )
+    except OSError as exc:
+        return 1, f"ansible-galaxy failed: {exc}"
     return result.returncode, (result.stdout or "") + (result.stderr or "")
 
 
@@ -203,14 +221,21 @@ def _plan_line(role, refs, galaxy, galaxy_known):
     state = status(refs, galaxy, galaxy_known)
     refs_unknown = refs is None
     galaxy_unknown = not galaxy_known
-    note = ""
+    notes = []
     if (
         refs is not None
         and refs.main is not None
         and refs.tag_commit is not None
         and refs.main != refs.tag_commit
     ):
-        note = f" main differs from {refs.tag}"
+        notes.append(f"main differs from {refs.tag}")
+    if (
+        refs is not None
+        and refs.tag is not None
+        and galaxy is not None
+        and refs.tag not in galaxy.versions
+    ):
+        notes.append(f"tag {refs.tag} not on Galaxy")
     tag = "?" if refs_unknown else refs.tag if refs.tag is not None else "-"
     main = _short(refs.main if refs is not None else None, refs_unknown)
     commit = _short(
@@ -225,7 +250,8 @@ def _plan_line(role, refs, galaxy, galaxy_known):
         else "-"
     )
     return _ascii(
-        f"{role}: {state} main={main} tag={tag} galaxy={commit} version={version}{note}"
+        f"{role}: {state} main={main} tag={tag} galaxy={commit} "
+        f"version={version}{' ' if notes else ''}{' '.join(notes)}"
     )
 
 
@@ -258,7 +284,11 @@ def main(
     arguments = parser.parse_args(argv)
 
     role_root = root / "ansible" / "roles"
-    available = {path.name for path in role_root.iterdir() if path.is_dir()}
+    try:
+        available = {path.name for path in role_root.iterdir() if path.is_dir()}
+    except OSError:
+        print(_ascii(f"roles directory unavailable: {role_root}"), file=sys.stderr)
+        return 2
     selected = arguments.roles or sorted(available)
     for role in selected:
         if role not in available:
@@ -288,9 +318,28 @@ def main(
         try:
             imported = lookup(role)
         except LookupFailed:
-            imported = None
-        if imported is None:
-            print(_ascii(f"{role}: imported; Galaxy state unknown"), file=out)
+            print(_ascii(f"{role}: submitted; Galaxy state unknown"), file=out)
+            continue
+        if role_refs is None or role_refs.main is None:
+            print(_ascii(f"{role}: submitted; Galaxy state unknown"), file=out)
+        elif imported is None or imported.commit != role_refs.main:
+            galaxy_commit = (
+                imported.commit[:7] if imported is not None else "no such role"
+            )
+            print(
+                _ascii(
+                    f"{role}: FAILED: Galaxy has {galaxy_commit}, "
+                    f"main is {role_refs.main[:7]}"
+                ),
+                file=out,
+            )
+            if output:
+                print(
+                    _ascii(output),
+                    end="" if output.endswith("\n") else "\n",
+                    file=out,
+                )
+            failed = True
         else:
             versions = ", ".join(imported.versions)
             print(

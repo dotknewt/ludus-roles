@@ -75,6 +75,10 @@ class GalaxyReleaseTests(unittest.TestCase):
     def test_parse_galaxy_count_zero_is_none(self):
         self.assertIsNone(galaxy_release.parse_galaxy({"count": 0, "results": []}))
 
+    def test_parse_galaxy_rejects_unexpected_count(self):
+        with self.assertRaises(galaxy_release.LookupFailed):
+            galaxy_release.parse_galaxy({"count": 2, "results": []})
+
     def test_remote_refs_rejects_empty_role_inside_parent_checkout(self):
         root = self.make_root("empty")
         origin = root / "origin.git"
@@ -112,6 +116,14 @@ class GalaxyReleaseTests(unittest.TestCase):
         self.assertEqual(galaxy_release.status(refs, galaxy, True), "current")
         self.assertEqual(
             galaxy_release.status(
+                galaxy_release.RemoteRefs("main", "1.1.0", "tag"),
+                galaxy_release.GalaxyRole("main", ("1.0.0",)),
+                True,
+            ),
+            "behind",
+        )
+        self.assertEqual(
+            galaxy_release.status(
                 refs, galaxy_release.GalaxyRole("other", ("1.0.0",)), True
             ),
             "behind",
@@ -124,8 +136,8 @@ class GalaxyReleaseTests(unittest.TestCase):
         root = self.make_root("zulu", "alpha")
         states = {
             "alpha": (
-                galaxy_release.RemoteRefs("abcdef012345", "1.0.0", "abcdef0"),
-                galaxy_release.GalaxyRole("abcdef0", ("1.0.0",)),
+                galaxy_release.RemoteRefs("abcdef012345", "1.0.0", "abcdef012345"),
+                galaxy_release.GalaxyRole("abcdef012345", ("1.0.0",)),
             ),
             "zulu": (
                 galaxy_release.RemoteRefs("123456789abc", "2.0.0", "1234567"),
@@ -144,8 +156,14 @@ class GalaxyReleaseTests(unittest.TestCase):
             root, ["plan"], refs, lookup, importer=importer
         )
         self.assertEqual(result, 0)
-        self.assertIn("alpha", output)
-        self.assertIn("zulu", output)
+        self.assertEqual(
+            output.splitlines(),
+            [
+                "alpha: current main=abcdef0 tag=1.0.0 galaxy=abcdef0 version=1.0.0",
+                "zulu: behind main=1234567 tag=2.0.0 galaxy=7654321 "
+                "version=1.0.0 main differs from 2.0.0 tag 2.0.0 not on Galaxy",
+            ],
+        )
         self.assertEqual(errors, "")
 
     def test_plan_offline_prints_unknown_and_exits_zero(self):
@@ -172,6 +190,19 @@ class GalaxyReleaseTests(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertIn("tag=10.20.30", output)
         self.assertIn("main differs from 10.20.30", output)
+
+    def test_plan_notes_tag_missing_from_galaxy(self):
+        root = self.make_root("ludus_docker")
+        refs = lambda role_dir: galaxy_release.RemoteRefs(
+            "abcdef0", "10.20.30", "abcdef0"
+        )
+        lookup = lambda role: galaxy_release.GalaxyRole("abcdef0", ("1.0.0",))
+        result, output, _errors, _ = self.run_main(
+            root, ["plan", "ludus_docker"], refs, lookup
+        )
+        self.assertEqual(result, 0)
+        self.assertIn("behind", output)
+        self.assertIn("tag 10.20.30 not on Galaxy", output)
 
     def test_import_first_import(self):
         root = self.make_root("new_role")
@@ -213,6 +244,70 @@ class GalaxyReleaseTests(unittest.TestCase):
         self.assertEqual(result, 0)
         importer.assert_called_once_with("changed")
 
+    def test_import_reimports_same_commit_when_new_tag_is_missing(self):
+        root = self.make_root("retagged")
+        refs = lambda role_dir: galaxy_release.RemoteRefs(
+            "abcdef0123", "1.1.0", "abcdef0123"
+        )
+        calls = {"lookup": 0}
+
+        def lookup(role):
+            calls["lookup"] += 1
+            versions = ("1.0.0",) if calls["lookup"] == 1 else ("1.1.0", "1.0.0")
+            return galaxy_release.GalaxyRole("abcdef0123", versions)
+
+        importer = mock.Mock(return_value=(0, "submitted"))
+        result, output, _errors, _ = self.run_main(
+            root, ["import", "retagged"], refs, lookup, importer
+        )
+        self.assertEqual(result, 0)
+        importer.assert_called_once_with("retagged")
+        self.assertIn("retagged: imported abcdef0 versions 1.1.0, 1.0.0", output)
+
+    def test_import_reports_failed_when_galaxy_commit_differs_after_import(self):
+        root = self.make_root("changed")
+        refs = lambda role_dir: galaxy_release.RemoteRefs("abcdef0123", None, None)
+        calls = {"lookup": 0}
+
+        def lookup(role):
+            calls["lookup"] += 1
+            return galaxy_release.GalaxyRole(
+                "oldcommit" if calls["lookup"] == 1 else "fedcba9876",
+                ("2.0.0",),
+            )
+
+        importer = mock.Mock(return_value=(0, "importer output\n"))
+        result, output, _errors, _ = self.run_main(
+            root, ["import", "changed"], refs, lookup, importer
+        )
+        self.assertEqual(result, 1)
+        self.assertIn("changed: FAILED: Galaxy has fedcba9, main is abcdef0", output)
+        self.assertIn("importer output", output)
+
+    def test_import_reports_failed_when_galaxy_has_no_role_after_import(self):
+        root = self.make_root("new_role")
+        refs = lambda role_dir: galaxy_release.RemoteRefs("abcdef0123", None, None)
+        calls = {"lookup": 0}
+
+        def lookup(role):
+            calls["lookup"] += 1
+            return (
+                galaxy_release.GalaxyRole("oldcommit", ("1.0.0",))
+                if calls["lookup"] == 1
+                else None
+            )
+
+        importer = mock.Mock(return_value=(0, "importer output\n"))
+        result, output, _errors, _ = self.run_main(
+            root, ["import", "new_role"], refs, lookup, importer
+        )
+        self.assertEqual(result, 1)
+        self.assertIn(
+            "new_role: FAILED: Galaxy has no such role, main is abcdef0",
+            output,
+        )
+        self.assertIn("importer output", output)
+
     def test_import_replay_skips_current_role(self):
         root = self.make_root("current")
         refs = lambda role_dir: galaxy_release.RemoteRefs("abcdef0123", None, None)
@@ -251,7 +346,13 @@ class GalaxyReleaseTests(unittest.TestCase):
     def test_import_partial_failure_continues(self):
         root = self.make_root("first", "second", "third")
         refs = lambda role_dir: galaxy_release.RemoteRefs("abcdef0123", None, None)
-        lookup = lambda role: galaxy_release.GalaxyRole(role, ("1.0.0",))
+        lookup_calls = {}
+
+        def lookup(role):
+            lookup_calls[role] = lookup_calls.get(role, 0) + 1
+            commit = "oldcommit" if lookup_calls[role] == 1 else "abcdef0123"
+            return galaxy_release.GalaxyRole(commit, ("1.0.0",))
+
         importer = mock.Mock(side_effect=[(0, ""), (1, "failure"), (0, "")])
         result, output, _errors, _ = self.run_main(
             root, ["import", "first", "second", "third"], refs, lookup, importer
@@ -271,15 +372,8 @@ class GalaxyReleaseTests(unittest.TestCase):
         def refs(role_dir):
             raise galaxy_release.LookupFailed("offline")
 
-        calls = {"lookup": 0}
-
         def lookup(role):
-            calls["lookup"] += 1
-            return (
-                None
-                if calls["lookup"] == 1
-                else galaxy_release.GalaxyRole("abcdef0123", ("1.0.0",))
-            )
+            raise galaxy_release.LookupFailed("offline")
 
         importer = mock.Mock(return_value=(0, "submitted"))
         result, output, _errors, _ = self.run_main(
@@ -287,7 +381,7 @@ class GalaxyReleaseTests(unittest.TestCase):
         )
         self.assertEqual(result, 0)
         importer.assert_called_once_with("unknown")
-        self.assertIn("imported", output)
+        self.assertEqual(output, "unknown: submitted; Galaxy state unknown\n")
 
     def test_import_unknown_role_exits_2_without_importing(self):
         root = self.make_root("known")
@@ -312,10 +406,34 @@ class GalaxyReleaseTests(unittest.TestCase):
         ) as run:
             result = galaxy_release.run_import("ludus_docker")
         self.assertEqual(result, (0, "ok\n"))
+        command = run.call_args.args[0]
+        self.assertEqual(command[1:], ["role", "import", "dotknewt", "ludus_docker"])
+        self.assertEqual(Path(command[0]).name, "ansible-galaxy")
+
+    def test_run_import_uses_executable_beside_interpreter(self):
+        completed = mock.Mock(returncode=0, stdout="", stderr="")
+        with (
+            mock.patch.object(galaxy_release.Path, "exists", return_value=True),
+            mock.patch.object(
+                galaxy_release.subprocess, "run", return_value=completed
+            ) as run,
+        ):
+            galaxy_release.run_import("ludus_docker")
         self.assertEqual(
-            run.call_args.args[0],
-            ["ansible-galaxy", "role", "import", "dotknewt", "ludus_docker"],
+            run.call_args.args[0][0],
+            str(Path(sys.executable).with_name("ansible-galaxy")),
         )
+
+    def test_run_import_falls_back_to_path(self):
+        completed = mock.Mock(returncode=0, stdout="", stderr="")
+        with (
+            mock.patch.object(galaxy_release.Path, "exists", return_value=False),
+            mock.patch.object(
+                galaxy_release.subprocess, "run", return_value=completed
+            ) as run,
+        ):
+            galaxy_release.run_import("ludus_docker")
+        self.assertEqual(run.call_args.args[0][0], "ansible-galaxy")
 
     def test_run_import_missing_executable(self):
         with mock.patch.object(
@@ -327,6 +445,44 @@ class GalaxyReleaseTests(unittest.TestCase):
                 galaxy_release.run_import("ludus_docker"),
                 (127, "ansible-galaxy not found"),
             )
+
+    def test_run_import_reports_os_error(self):
+        with mock.patch.object(
+            galaxy_release.subprocess,
+            "run",
+            side_effect=PermissionError("permission denied"),
+        ):
+            self.assertEqual(
+                galaxy_release.run_import("ludus_docker"),
+                (1, "ansible-galaxy failed: permission denied"),
+            )
+
+    def test_run_import_reports_timeout_and_uses_six_hundred_seconds(self):
+        timeout = subprocess.TimeoutExpired("ansible-galaxy", 600)
+        with mock.patch.object(
+            galaxy_release.subprocess, "run", side_effect=timeout
+        ) as run:
+            result = galaxy_release.run_import("ludus_docker")
+        self.assertEqual(
+            result,
+            (
+                124,
+                "ansible-galaxy timed out after 600s; "
+                "the import may still complete on Galaxy",
+            ),
+        )
+        self.assertEqual(run.call_args.kwargs["timeout"], 600)
+
+    def test_import_reports_missing_roles_directory(self):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: root.rmdir())
+        result, output, errors, _ = self.run_main(
+            root, ["plan"], lambda path: None, lambda role: None
+        )
+        self.assertEqual(result, 2)
+        self.assertEqual(output, "")
+        self.assertEqual(len(errors.splitlines()), 1)
+        self.assertIn("ansible/roles", errors)
 
 
 if __name__ == "__main__":
