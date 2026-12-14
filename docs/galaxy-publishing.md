@@ -46,6 +46,16 @@ rendered output with:
 .venv/bin/python tools/role_readme.py --check
 ```
 
+`GALAXY_ROLES` in `tools/role_readme.py` is the generator's publication set.
+It controls whether a README gets Galaxy and Git examples; it is not proof
+that a role has been imported. For an authorized generator change, regenerate
+the selected role explicitly and then check it:
+
+```console
+.venv/bin/python tools/role_readme.py --write ansible/roles/ludus_docker
+.venv/bin/python tools/role_readme.py --check ansible/roles/ludus_docker
+```
+
 ## First import
 
 Do not import until the tested role repository commit is pushed and the
@@ -82,12 +92,12 @@ installation check. Verify the installed files and role identity:
 
 ```console
 ansible-galaxy role install dotknewt.ludus_docker
-ansible-galaxy role install dotknewt.ludus_docker,0.1.0
+ansible-galaxy role install dotknewt.ludus_docker,2.0.0
 ```
 
-Use the exact version command only when that version was actually imported;
-`0.1.0` is an example, not a release promise. Confirm the installed copy came
-from Galaxy and matches the reviewed commit.
+Use the exact version command only when that version was actually imported.
+`2.0.0` is the current example tag; confirm the installed copy came from
+Galaxy and matches the reviewed tagged commit.
 
 Change one pilot blueprint only after the clean installation succeeds. Keep
 the role reference in `range-config.yml` unchanged:
@@ -102,7 +112,6 @@ Replace only the dependency entry in a saved `requirements.yml`:
 ```yaml
 roles:
   - name: dotknewt.ludus_docker
-    version: "0.1.0"
 ```
 
 Install dependencies, verify the intended Galaxy copy, and manually deploy the
@@ -117,6 +126,13 @@ installation by name and exact version, then retest one pilot blueprint.
 Update the published list only after the import, clean install and Ludus
 verification all succeed. Keep the Git fallback in the generated README and
 consumer documentation.
+
+The role repository commit and push are separate from the parent checkout pin.
+Push and verify the role repository first, then update the parent submodule pin
+only after the role commit has passed the local checks. Galaxy's unversioned
+import follows the role repository's imported `main` content; an exact version
+install follows the separately imported tag. Record both commits when they
+differ and do not treat a tag as evidence that `main` contains it.
 
 If import, installation or the pilot fails, restore the saved Git entry:
 

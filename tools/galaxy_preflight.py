@@ -22,6 +22,7 @@ from rolelib import (
     ROOT,
     declared_role_requirements,
     included_role_names,
+    repository_url,
     role_meta,
 )
 
@@ -104,8 +105,11 @@ def _check_dependencies(role: Path) -> str | None:
         if requirement.get("kind") == "dependency":
             problems.append(f"{name} is declared in meta/main.yml")
         if not name.startswith("dotknewt."):
+            problems.append(f"{name} is not a supported local role")
             continue
         dependency_name = name.split(".", 1)[1]
+        if requirement.get("src") != repository_url(dependency_name):
+            problems.append(f"{name} does not use its repository URL")
         dependency_path = ROOT / "ansible" / "roles" / dependency_name
         if not dependency_path.is_dir():
             problems.append(f"{name} is not available locally")
@@ -151,8 +155,14 @@ def _reject_external_symlinks(source: Path) -> str | None:
     for path in source.rglob("*"):
         if not path.is_symlink():
             continue
+        link_target = os.readlink(path)
+        if os.path.isabs(link_target):
+            return _failure(
+                "layout",
+                f"absolute symlink cannot be preserved in staged tree: {path}",
+            )
         try:
-            target = path.resolve()
+            target = (path.parent / link_target).resolve()
             target.relative_to(source_root)
         except (OSError, ValueError) as error:
             return _failure("layout", f"external symlink {path}: {error}")
@@ -250,7 +260,18 @@ def _list_tasks(
     if result.returncode:
         details = (result.stdout + result.stderr).strip() or "task listing failed"
         return _failure("tasks", f"{layout.name}: {details}")
+    role_root = layout / "roles" / role_path
+    if str(role_root) not in result.stdout:
+        return _failure("tasks", f"{layout.name}: no tasks listed for {role_root}")
     return None
+
+
+def _stage_dependencies(role: Path, installed: Path) -> None:
+    for dependency_name in declared_role_requirements(role):
+        if not dependency_name.startswith("dotknewt."):
+            continue
+        dependency = ROOT / "ansible" / "roles" / dependency_name.split(".", 1)[1]
+        _copy_role(dependency, installed / dependency_name)
 
 
 def _run_lints(
@@ -266,29 +287,15 @@ def _run_lints(
         prefix="galaxy-preflight-", dir=scratch
     ) as temporary:
         run_root = Path(temporary)
-        installed = run_root / "installed" / "roles"
-        standalone = run_root / "standalone"
-        namespaced = run_root / "namespaced"
-        _copy_role(role, standalone / "roles" / role_name)
-        _copy_role(role, namespaced / "roles" / "dotknewt" / role_name)
-        for dependency_name, _requirement in declared_role_requirements(role).items():
-            if not dependency_name.startswith("dotknewt."):
-                continue
-            dependency = ROOT / "ansible" / "roles" / dependency_name.split(".", 1)[1]
-            _copy_role(
-                dependency,
-                installed / "dotknewt" / dependency.name,
-            )
-        decoy = installed / "dotknewt" / role_name / "tasks"
-        decoy.mkdir(parents=True)
-        (decoy / "main.yml").write_text(
-            "- name: decoy\n  ansible.builtin.this_is_not_a_module:\n"
-        )
-        environment = _isolated_environment(run_root, installed)
-        for layout, role_path in (
-            (standalone, Path(role_name)),
-            (namespaced, Path("dotknewt") / role_name),
+        for layout_name, role_path in (
+            ("standalone", Path(role_name)),
+            ("namespaced", Path(f"dotknewt.{role_name}")),
         ):
+            layout = run_root / layout_name
+            _copy_role(role, layout / "roles" / role_path)
+            installed = layout / "installed"
+            _stage_dependencies(role, installed)
+            environment = _isolated_environment(layout, installed)
             problem = _lint_layout(
                 role_name, layout, role_path, executable, environment
             )
@@ -324,6 +331,9 @@ def preflight(
     tasks_executable: str | None = None,
 ) -> list[str]:
     failures = []
+    source_problem = _reject_external_symlinks(role)
+    if source_problem:
+        return [source_problem]
     expected, problem = _check_metadata(role, role_name)
     if problem:
         failures.append(problem)

@@ -52,21 +52,27 @@ class GalaxyPreflightTests(unittest.TestCase):
             def record(command, **kwargs):
                 playbook = Path(command[-1])
                 calls.append((playbook, kwargs["env"]))
-                self.assertEqual(
-                    True,
-                    "{{ playbook_dir | dirname }}" in playbook.read_text(),
-                )
+                self.assertIn("{{ playbook_dir | dirname }}", playbook.read_text())
                 self.assertTrue(
                     (playbook.parent.parent / "tasks" / "main.yml").is_file()
                 )
                 installed = Path(kwargs["env"]["ANSIBLE_ROLES_PATH"])
-                decoy = installed / "dotknewt" / "ludus_docker"
+                decoy = installed / "dotknewt.ludus_docker"
+                decoy_tasks = decoy / "tasks"
+                decoy_tasks.mkdir(parents=True, exist_ok=True)
+                (decoy_tasks / "main.yml").write_text(
+                    "- name: decoy\n  ansible.builtin.debug:\n    msg: decoy\n"
+                )
                 self.assertTrue(decoy.is_dir())
                 self.assertNotEqual(
                     (playbook.parent.parent / "tasks" / "main.yml").read_text(),
                     (decoy / "tasks" / "main.yml").read_text(),
                 )
-                return subprocess.CompletedProcess(command, 0, "", "")
+                if "--list-tasks" in command:
+                    output = f"{playbook.parent.parent} : Update packages\n"
+                else:
+                    output = ""
+                return subprocess.CompletedProcess(command, 0, output, "")
 
             status, output = self.run_main(
                 root,
@@ -78,9 +84,126 @@ class GalaxyPreflightTests(unittest.TestCase):
             self.assertEqual(len(calls), 4)
             self.assertEqual(
                 {playbook.parent.parent.name for playbook, _env in calls},
-                {"ludus_docker"},
+                {"ludus_docker", "dotknewt.ludus_docker"},
             )
             self.assertNotEqual(calls[0][0].parts, calls[2][0].parts)
+
+    def test_source_links_are_rejected_before_role_files_are_read(self):
+        for relative in ("README.md", "meta/main.yml", "tests/syntax.yml"):
+            for target_kind in ("external", "absolute-internal"):
+                with self.subTest(relative=relative, target_kind=target_kind):
+                    with tempfile.TemporaryDirectory() as temporary:
+                        root = Path(temporary)
+                        self.copy_pilot(root)
+                        role = root / "ansible" / "roles" / "ludus_docker"
+                        source = role / relative
+                        target = (
+                            Path(temporary) / "outside-target"
+                            if target_kind == "external"
+                            else role / "files" / "internal-target"
+                        )
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_text(source.read_text())
+                        source.unlink()
+                        source.symlink_to(target)
+                        with mock.patch.object(
+                            galaxy_preflight,
+                            "role_meta",
+                            side_effect=AssertionError("read before source guard"),
+                        ):
+                            failures = galaxy_preflight.preflight(
+                                role,
+                                "ludus_docker",
+                                executable="ansible-lint",
+                                tasks_executable="ansible-playbook",
+                            )
+                        self.assertTrue(
+                            any(failure.startswith("layout:") for failure in failures),
+                            failures,
+                        )
+
+    def test_unsupported_dependency_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.copy_pilot(root)
+            role = root / "ansible" / "roles" / "ludus_docker"
+            (role / "meta" / "requirements.yml").write_text(
+                "- name: external.role\n  src: https://example.invalid/external-role\n"
+            )
+            with mock.patch.object(galaxy_preflight, "ROOT", root):
+                failures = galaxy_preflight.preflight(
+                    role,
+                    "ludus_docker",
+                    executable="ansible-lint",
+                    tasks_executable="ansible-playbook",
+                )
+            self.assertTrue(
+                any(failure.startswith("dependencies:") for failure in failures),
+                failures,
+            )
+
+    def test_successful_task_listing_without_selected_role_tasks_fails(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            layout = Path(temporary)
+            role_path = Path("ludus_docker")
+            playbook = layout / "roles" / role_path / "tests" / "syntax.yml"
+            playbook.parent.mkdir(parents=True)
+            playbook.write_text("---\n- hosts: localhost\n")
+            with mock.patch.object(
+                galaxy_preflight.subprocess,
+                "run",
+                return_value=subprocess.CompletedProcess(
+                    [], 0, "playbook: syntax.yml\n", ""
+                ),
+            ):
+                failure = galaxy_preflight._list_tasks(
+                    layout,
+                    role_path,
+                    "ansible-playbook",
+                    {},
+                )
+            self.assertIsNotNone(failure)
+            self.assertIn("tasks:", failure)
+
+    def test_real_tool_rejects_task_error_in_each_staged_layout(self):
+        lint = galaxy_preflight._find_ansible_lint()
+        playbook = galaxy_preflight._find_ansible_playbook()
+        self.assertIsNotNone(lint)
+        self.assertIsNotNone(playbook)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for label, role_path in (
+                ("standalone", Path("ludus_docker")),
+                ("namespaced", Path("dotknewt.ludus_docker")),
+            ):
+                with self.subTest(layout=label):
+                    layout = root / label
+                    staged = layout / "roles" / role_path
+                    galaxy_preflight._copy_role(PILOT, staged)
+                    (staged / "tasks" / "main.yml").write_text(
+                        "- name: deliberate staged task error\n"
+                        "  ansible.builtin.this_is_not_a_module:\n"
+                    )
+                    installed = layout / "installed"
+                    decoy = installed / "dotknewt.ludus_docker" / "tasks"
+                    decoy.mkdir(parents=True)
+                    (decoy / "main.yml").write_text(
+                        "- name: valid decoy\n"
+                        "  ansible.builtin.debug:\n"
+                        "    msg: decoy\n"
+                    )
+                    environment = galaxy_preflight._isolated_environment(
+                        layout, installed
+                    )
+                    failure = galaxy_preflight._lint_layout(
+                        "ludus_docker",
+                        layout,
+                        role_path,
+                        lint,
+                        environment,
+                    )
+                    self.assertIsNotNone(failure)
+                    self.assertIn("lint:", failure)
 
     def test_preflight_errors(self):
         cases = [
