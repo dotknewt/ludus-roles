@@ -161,6 +161,21 @@ class GalaxyPreflightTests(unittest.TestCase):
             self.assertIsNotNone(failure)
             self.assertIn("dependencies:", failure)
 
+    def test_dependency_root_self_loop_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.copy_pilot(root)
+            role = root / "ansible" / "roles" / "ludus_docker"
+            roles = root / "ansible" / "roles"
+            (roles / "dep").symlink_to("dep", target_is_directory=True)
+            (role / "meta" / "requirements.yml").write_text(
+                "- name: dotknewt.dep\n  src: https://github.com/dotknewt/dep\n"
+            )
+            with mock.patch.object(galaxy_preflight, "ROOT", root):
+                failure = galaxy_preflight._check_dependencies(role)
+            self.assertIsNotNone(failure)
+            self.assertIn("dependencies:", failure)
+
     def test_unsupported_dependency_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -192,7 +207,10 @@ class GalaxyPreflightTests(unittest.TestCase):
                 galaxy_preflight.subprocess,
                 "run",
                 return_value=subprocess.CompletedProcess(
-                    [], 0, f"playbook: {playbook}\n", ""
+                    [],
+                    0,
+                    f"banner mentions {playbook.parent.parent} : not a task\n",
+                    "",
                 ),
             ):
                 failure = galaxy_preflight._list_tasks(
@@ -244,6 +262,12 @@ class GalaxyPreflightTests(unittest.TestCase):
                     self.assertIsNotNone(failure)
                     self.assertIn("lint:", failure)
                     self.assertIn("this_is_not_a_module", failure)
+                    task_path = staged / "tasks" / "main.yml"
+                    self.assertTrue(
+                        str(task_path) in failure
+                        or str(task_path.relative_to(layout)) in failure,
+                        failure,
+                    )
 
     def test_unpublished_candidate_reaches_preflight_through_main(self):
         output = io.StringIO()

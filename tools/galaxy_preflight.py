@@ -109,9 +109,10 @@ def _check_dependencies(role: Path) -> str | None:
         roles_root = (ROOT / "ansible" / "roles").resolve()
         if dependency_path.is_symlink():
             problems.append(f"{name} is a symlinked local role")
+            continue
         try:
             dependency_path.resolve().relative_to(roles_root)
-        except (OSError, ValueError):
+        except (OSError, RuntimeError, ValueError):
             problems.append(f"{name} resolves outside the local roles directory")
         if not dependency_path.is_dir():
             problems.append(f"{name} is not available locally")
@@ -260,7 +261,8 @@ def _list_tasks(
     role_root = layout / "roles" / role_path
     task_marker = f"{role_root} :"
     if not any(
-        task_marker in line and line.split(task_marker, 1)[1].strip()
+        line.lstrip().startswith(task_marker)
+        and line.lstrip()[len(task_marker) :].strip()
         for line in result.stdout.splitlines()
     ):
         return _failure(
