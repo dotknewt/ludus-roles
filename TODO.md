@@ -36,3 +36,23 @@ Known first failures: `ludus_splunk_server` HEC contract checks (see that
 role's `TODO.md`).
 
 Depends on: pin-automation plan (loaded-path rule in `tools/rolelib.py`).
+
+## GAL-001: Automate standalone Galaxy imports
+
+Status: proposed. Preview releases without changes and import only approved
+revisions. [Phase 1 handoff](../../wiki/Machine/Outputs/ludus-roles/2026-12-14-ansible-galaxy/phase-1/handoff.md)
+
+## GAL-002: Publish eligible standalone roles
+
+Status: proposed. After GAL-001, verify clean installs under existing names
+and record deferred roles. [Phase 2 handoff](../../wiki/Machine/Outputs/ludus-roles/2026-12-14-ansible-galaxy/phase-2/handoff.md)
+
+## GAL-003: Build the Splunk collection pilot
+
+Status: proposed. Use GAL-002's reviewed sources to package the server,
+forwarder and container logs. [Phase 3 handoff](../../wiki/Machine/Outputs/ludus-roles/2026-12-14-ansible-galaxy/phase-3/handoff.md)
+
+## GAL-004: Verify the Splunk collection in Ludus
+
+Status: proposed. Test GAL-003 against existing blueprints and verify
+rollback to standalone roles. [Phase 4 handoff](../../wiki/Machine/Outputs/ludus-roles/2026-12-14-ansible-galaxy/phase-4/handoff.md)
