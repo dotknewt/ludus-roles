@@ -18,6 +18,9 @@ Clone with `git clone --recurse-submodules`, or run
 .venv/bin/python tools/run_role_static_tests.py
 ```
 
+The manual Galaxy publication workflow and its offline preflight are documented
+in [docs/galaxy-publishing.md](docs/galaxy-publishing.md).
+
 Role-specific test suites live in each role's `tests/` directory.
 
 ## Role standard
