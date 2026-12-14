@@ -122,6 +122,45 @@ class GalaxyPreflightTests(unittest.TestCase):
                             failures,
                         )
 
+    def test_relative_link_that_leaves_and_reenters_role_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.copy_pilot(root)
+            role = root / "ansible" / "roles" / "ludus_docker"
+            (role / "reentered").symlink_to("../ludus_docker/tasks/main.yml")
+            with mock.patch.object(
+                galaxy_preflight,
+                "role_meta",
+                side_effect=AssertionError("read before source guard"),
+            ):
+                failures = galaxy_preflight.preflight(
+                    role,
+                    "ludus_docker",
+                    executable="ansible-lint",
+                    tasks_executable="ansible-playbook",
+                )
+            self.assertTrue(
+                any(failure.startswith("layout:") for failure in failures),
+                failures,
+            )
+
+    def test_dependency_root_symlink_outside_roles_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.copy_pilot(root)
+            role = root / "ansible" / "roles" / "ludus_docker"
+            roles = root / "ansible" / "roles"
+            external = root / "external-dep"
+            external.mkdir()
+            (roles / "dep").symlink_to(external, target_is_directory=True)
+            (role / "meta" / "requirements.yml").write_text(
+                "- name: dotknewt.dep\n  src: https://github.com/dotknewt/dep\n"
+            )
+            with mock.patch.object(galaxy_preflight, "ROOT", root):
+                failure = galaxy_preflight._check_dependencies(role)
+            self.assertIsNotNone(failure)
+            self.assertIn("dependencies:", failure)
+
     def test_unsupported_dependency_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -153,7 +192,7 @@ class GalaxyPreflightTests(unittest.TestCase):
                 galaxy_preflight.subprocess,
                 "run",
                 return_value=subprocess.CompletedProcess(
-                    [], 0, "playbook: syntax.yml\n", ""
+                    [], 0, f"playbook: {playbook}\n", ""
                 ),
             ):
                 failure = galaxy_preflight._list_tasks(
@@ -204,6 +243,23 @@ class GalaxyPreflightTests(unittest.TestCase):
                     )
                     self.assertIsNotNone(failure)
                     self.assertIn("lint:", failure)
+                    self.assertIn("this_is_not_a_module", failure)
+
+    def test_unpublished_candidate_reaches_preflight_through_main(self):
+        output = io.StringIO()
+        with (
+            mock.patch.object(galaxy_preflight, "ROOT", ROOT),
+            mock.patch.object(
+                galaxy_preflight,
+                "preflight",
+                return_value=["metadata: candidate reached preflight"],
+            ),
+            contextlib.redirect_stdout(output),
+        ):
+            status = galaxy_preflight.main(["ludus_minikube"])
+        self.assertEqual(status, 1)
+        self.assertIn("candidate reached preflight", output.getvalue())
+        self.assertNotIn("offline publication list", output.getvalue())
 
     def test_preflight_errors(self):
         cases = [

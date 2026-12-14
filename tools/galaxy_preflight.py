@@ -14,7 +14,6 @@ from typing import Callable
 import yaml
 
 from role_readme import (
-    GALAXY_ROLES,
     render_block,
     replace_block,
 )
@@ -48,10 +47,6 @@ def _role_path(role_name: str) -> tuple[Path | None, list[str]]:
             return None, [_failure("traversal", f"role escapes {roles}")]
     except OSError as error:
         return None, [_failure("traversal", str(error))]
-    if role_name not in GALAXY_ROLES:
-        return None, [
-            _failure("role", f"{role_name} is not in the offline publication list")
-        ]
     if not role.is_dir():
         return None, [_failure("role", f"role directory does not exist: {role}")]
     return role, []
@@ -111,6 +106,13 @@ def _check_dependencies(role: Path) -> str | None:
         if requirement.get("src") != repository_url(dependency_name):
             problems.append(f"{name} does not use its repository URL")
         dependency_path = ROOT / "ansible" / "roles" / dependency_name
+        roles_root = (ROOT / "ansible" / "roles").resolve()
+        if dependency_path.is_symlink():
+            problems.append(f"{name} is a symlinked local role")
+        try:
+            dependency_path.resolve().relative_to(roles_root)
+        except (OSError, ValueError):
+            problems.append(f"{name} resolves outside the local roles directory")
         if not dependency_path.is_dir():
             problems.append(f"{name} is not available locally")
     if problems:
@@ -151,21 +153,13 @@ def _check_syntax(role: Path, role_name: str) -> str | None:
 
 
 def _reject_external_symlinks(source: Path) -> str | None:
-    source_root = source.resolve()
     for path in source.rglob("*"):
         if not path.is_symlink():
             continue
-        link_target = os.readlink(path)
-        if os.path.isabs(link_target):
-            return _failure(
-                "layout",
-                f"absolute symlink cannot be preserved in staged tree: {path}",
-            )
-        try:
-            target = (path.parent / link_target).resolve()
-            target.relative_to(source_root)
-        except (OSError, ValueError) as error:
-            return _failure("layout", f"external symlink {path}: {error}")
+        return _failure(
+            "layout",
+            f"symlinks are not supported in staged roles: {path}",
+        )
     return None
 
 
@@ -238,6 +232,9 @@ def _lint_layout(
     )
     if result.returncode:
         details = (result.stdout + result.stderr).strip() or "ansible-lint failed"
+        role_root = layout / "roles" / role_path
+        if str(role_root) not in details:
+            details = f"no staged role diagnostic for {role_root}; {details}"
         return _failure("lint", f"{layout.name}: {details}")
     return None
 
@@ -261,8 +258,14 @@ def _list_tasks(
         details = (result.stdout + result.stderr).strip() or "task listing failed"
         return _failure("tasks", f"{layout.name}: {details}")
     role_root = layout / "roles" / role_path
-    if str(role_root) not in result.stdout:
-        return _failure("tasks", f"{layout.name}: no tasks listed for {role_root}")
+    task_marker = f"{role_root} :"
+    if not any(
+        task_marker in line and line.split(task_marker, 1)[1].strip()
+        for line in result.stdout.splitlines()
+    ):
+        return _failure(
+            "tasks", f"{layout.name}: no staged role tasks listed for {role_root}"
+        )
     return None
 
 

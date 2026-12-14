@@ -1,8 +1,8 @@
 # Manual Galaxy publication
 
-This repository keeps Galaxy publication manual. The publication list is
-deliberately small: the only role checked by the offline preflight is
-`ludus_docker`. A tag in the role repository is not a publication.
+This repository keeps Galaxy publication manual. The README generator's
+publication set is deliberately small, but the offline preflight accepts any
+checked-out role candidate. A tag in the role repository is not a publication.
 
 ## Offline preflight
 
